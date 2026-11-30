@@ -47,62 +47,82 @@ Hai ghi chú ngoài phần trình bày của sách có nguồn gốc trực ti�
   mọi WRITE đồng bộ là giới hạn/bảo đảm chung của NFSv3.
   https://www.rfc-editor.org/rfc/rfc1813
 
-SOÁT LẠI CÁCH GIẢNG THEO CÁC BUỔI MẪU
-Đối chiếu trực tiếp với cách dẫn và giải thích ở Buổi 1 (§1.2, §2.3),
-Buổi 3 (§6.3, §6.5) và Buổi 4 (§9.3, §10.2), thay vì chỉ kiểm đếm tiêu đề.
-Bản đầu đã có đủ mục nhưng còn nén cơ chế thành một đoạn định nghĩa ở
-một số chỗ; lượt chỉnh này triển khai lại các bước suy luận cho người mới.
+SOÁT LẠI CÁCH GIẢNG THEO BUỔI 1–3
+Chuẩn dẫn dắt được đối chiếu ở Buổi 1 (§1.2), Buổi 2 (§3.4) và Buổi 3 (§6.3):
+đặt một nhu cầu cụ thể, làm rõ chỗ cách đơn giản chưa đáp ứng, rồi xây cơ chế
+và lần theo kết quả. Buổi 4 không dùng làm chuẩn cho lượt chỉnh này.
 
-- Giải thích inode và định danh ngay trước lúc dùng trong các hình liên kết.
-- Đi từ việc phải tìm tên lặp lại tới open, descriptor, vị trí đọc và close;
-  dùng ví dụ hai người cùng tăng một giá trị để giải thích vì sao cần khóa.
-- Phân biệt đoạn đọc 100 byte với bản ghi hoặc dòng văn bản cố định.
-- Thêm ví dụ tìm khóa 245 qua các mốc chỉ mục 100, 200, 300.
-- Vẽ đường dẫn tuyệt đối/tương đối trên cây và giải thích từng lần tra tên.
-- Đưa cách đọc rwx và tính quyền 640 vào phần chính, cùng bảng quyền cụ thể.
-- Đi từ base + 5.000 tới lỗi trang, khung dùng chung và copy-on-write;
-  tách khả năng nhìn thấy sửa đổi khỏi độ bền trên thiết bị.
-- Tách cấu trúc bền vững và trạng thái trên RAM; giải thích vì sao cần hai mức
-  bảng mở, còn tên riêng của UFS/NTFS được chuyển vào khung Đọc thêm.
-- Bổ sung cách tính địa chỉ qua hai extent và ví dụ băm có va chạm.
-- Vẽ cách tra khối logic 1.500: nhóm 1, mục 476, hai bảng rồi dữ liệu.
-- Giảng bitmap từ cấp/trả một bit trước phép tính 32 MiB; dùng sự kiện cụ thể
-  để giải thích cách phát lại space map và trạng thái các dải trống.
-- Giải thích ba cập nhật tạo tệp, vì sao ghi lần lượt vẫn có trạng thái dở,
-  rồi mới dẫn tới nhật ký, commit, vị trí chính và phát lại.
-- Giải thích VFS qua hai descriptor, bảng phép toán và hai nhánh đọc;
-  bổ sung vai trò cụ thể của NIS, NIS+, LDAP, Active Directory, Kerberos.
-- Dùng giá trị 10 -> 20 qua cache An, máy chủ và cache Bình để giải thích
-  tính nhất quán NFS; gọi việc revalidate cache là kiểm tra lại hiệu lực,
-  tránh lẫn với xác thực danh tính người dùng.
-- Mô phỏng cấp phát chỉ hiện địa chỉ khi bước xử lý đã tìm ra; phân biệt
-  đã biết địa chỉ đích với đã đọc được dữ liệu đích, xếp ô thiết bị theo số khối.
-- Mô phỏng mở tệp phân biệt chưa mở/đã đóng; thêm thang byte cho vị trí đọc
-  và căn đường nối theo đúng tâm từng bảng ở cả hai bề rộng.
+Những chỗ được triển khai lại trong lượt soát:
+- File Structure: từ việc muốn hệ điều hành hiểu mọi cấu trúc đến lý do cung
+  cấp dãy byte; ví dụ hai dòng 60/90 byte cho thấy ứng dụng tìm ranh giới.
+- Access Methods: An đọc báo cáo -> nhảy tới vị trí đã biết -> tìm theo khóa
+  chưa biết vị trí; sau đó mới khái quát bằng UPC/ISAM của giáo trình.
+- Directory Structure: đụng tên -> phạm vi riêng -> cây -> nhu cầu chia sẻ;
+  đi rõ việc xóa một trong hai hard link, symlink treo và đếm tham chiếu
+  không phát hiện hai thư mục bỏ rơi còn trỏ vào nhau.
+- Contiguous Allocation: bốn khối ở 8–11 cần lớn thêm nhưng 12 đã bận;
+  giải thích chuyển tệp, cấp dư, phân mảnh và ánh xạ qua hai extent.
+- Linked Allocation: chuỗi 9 -> 16 -> 1 -> 10 -> 25; lần theo nối đuôi,
+  đọc trực tiếp phải qua khối trung gian, chi phí con trỏ, cluster và lỗi
+  con trỏ trước khi dẫn tới ý tưởng gom các con trỏ thành FAT.
+- Phân biệt FAT chỉ mục bằng số khối thiết bị với mảng indexed allocation
+  chỉ mục bằng số khối logic; giả định cache được ghi ngay tại phép đếm I/O.
+- Linked free list: lấy đầu phải giữ địa chỉ kế; phân biệt chuỗi rảnh với
+  chuỗi các khối đã thuộc một tệp. Từ đó mới dẫn sang grouping.
+- Grouping: nhóm RAM [3,4,5,8], khối 8 giữ [12,13,14,15]; cấp 3 khối chưa
+  đọc nhóm sau, cấp 5 khối phải đọc 8 trước khi giao chính 8 cho dữ liệu.
+  Thêm mô phỏng ba thời điểm hết nhóm / chép nhóm / cấp khối mang nhóm,
+  cùng câu Đoán trước và bài tập có lời giải tương ứng.
+- Counting: cập nhật cặp (12,4) thành (14,2), gộp với (16,2), xét khi dải
+  bị tách hoặc toàn khối rời; nối với các sự kiện trong Space Maps.
+- TRIM: hệ thống tệp đã bỏ khối nhưng SSD chưa biết; giải thích vì sao
+  thiết bị có thể tiếp tục sao chép trang cũ trong quá trình thu gom.
+- Backup: yêu cầu phục hồi tới một ngày cụ thể; giải thích vì sao cần
+  đủ bản full và các bản incremental theo thứ tự, khác bản cộng dồn.
+- WAFL: nhu cầu giữ mốc trước sửa -> khối mới và hai gốc -> tuổi thọ B;
+  sau đó mới dẫn tới clone và replication. Giữ khung kiến trúc thật riêng.
+- Consistency: nhu cầu dùng cache dẫn tới câu hỏi phiên bản được phép đọc;
+  triển khai UNIX và session qua ba mốc An sửa / An đóng / Bình mở lại.
+- NFS Overview: gắn thư mục nhóm của An, mount không bắc cầu và điểm rẽ
+  do từng máy khách thiết lập, rồi mới giải thích vai trò RPC/XDR.
+- File Types: phần cốt lõi giữ tên/định dạng/quyền riêng biệt; chi tiết
+  UNIX/macOS trong giáo trình chuyển vào khung Đọc thêm.
+
+Các phần đã giảng bằng nhiều bước ở lượt trước được giữ: open/descriptor/
+vị trí riêng, quyền 640, ánh xạ trang, metadata trên ổ/RAM, journaling và
+ba cập nhật tạo tệp, VFS qua hai descriptor, NFS qua cache 10 -> 20.
+Giữ đủ 74 tiêu đề, tám hình SVG, toàn bộ khung đọc thêm và các mốc số liệu.
 
 KIỂM TRA KỸ THUẬT
 Chrome 158.0.8127.89 qua Playwright, executable theo yêu cầu.
-92 lượt = 23 cấu hình mô phỏng x 2 bề rộng x 2 giao diện.
-520 lần Bước tiếp; kiểm tra kết quả cuối theo từng cấu hình.
+100 lượt = 25 cấu hình mô phỏng x 2 bề rộng x 2 giao diện.
+564 lần Bước tiếp; kiểm tra kết quả cuối theo từng cấu hình.
 Kiểm tra Bước trước, Bước tiếp, Làm lại, phát tự động tới hết và đổi tình huống.
-Kiểm tra bổ sung dừng/phát và đổi tình huống trong lúc phát ở cả 7 mô phỏng.
+Kiểm tra bổ sung dừng/phát và đổi tình huống trong lúc phát ở cả 8 mô phỏng.
 Không có lỗi JavaScript, console hoặc tài nguyên HTTP trong lượt cuối.
 Không cuộn ngang trang ở 1280px/390px, cả sáng/tối và khi mở mọi details.
 Hình rộng cuộn trong khung; có chỉ dẫn vuốt ngang trên điện thoại.
 HTML cân bằng; không ID trùng; không liên kết cục bộ hỏng ở Buổi 6,
 Buổi 5 và index; mọi h3 Buổi 6 có trong mục lục.
 Đã kiểm tra menu di động, nút giao diện và mở/khôi phục details khi in.
-Bộ ảnh cập nhật có 84 ảnh cho 8 hình và 7 mô phỏng ở sáng/tối, desktop/mobile,
-kèm phần bên phải của hình rộng; thêm 12 ảnh cho các đoạn giảng và trạng thái
-trung gian được sửa. Đã xem lại các hình mới, bảng, đường nối và màu metadata.
+Bộ ảnh cập nhật có 88 ảnh cho 8 hình và 8 mô phỏng ở sáng/tối, desktop/mobile,
+kèm phần bên phải của hình rộng. Thêm 12 ảnh ba bước chuyển nhóm grouping
+và 8 ảnh cấp phát linked/FAT; xem lại bố cục, nội dung, đường nối và màu.
+Sau khi xem ảnh, tăng khoảng cách dưới khung nhóm trên thiết bị để viền
+trạng thái không sát dòng nhãn bên dưới; kiểm tra lại grouping ở 4 giao diện.
 Kiểm tra riêng: địa chỉ chưa biết -> tìm ra; biết địa chỉ -> đọc dữ liệu;
+con trỏ trong khối chỉ lộ sau khi đọc; FAT xếp theo số khối thiết bị;
 chưa mở -> đã đóng; đường nối ở đúng tâm bảng trên 1280px/390px.
-8 hình SVG, 7 mô phỏng, 17 bài tập có lời giải, 102 thuật ngữ sắp theo English.
-Không có đoạn p nào vượt 160 từ (đếm theo khoảng trắng).
+Grouping: khối mang nhóm chỉ được cấp sau khi đã đọc và giữ nhóm tiếp;
+hai tình huống có kết quả cuối cùng và số I/O metadata được kiểm tra riêng.
+8 hình SVG, 8 mô phỏng, 17 bài tập có lời giải, 102 thuật ngữ sắp theo English.
+Không có đoạn p nào vượt 130 từ (đếm theo khoảng trắng).
 
 PHẠM VI VÀ NHỮNG CHỖ NÊN XEM KỸ
 - Mô phỏng bảng mở dùng hai lần open độc lập, không đồng nhất với dup/fork.
 - Chi phí cấp phát đếm I/O khối theo giả định cache, chưa đếm mở tệp.
+- Grouping minh họa lấy từ đầu nhóm, nhóm đầu đã ở RAM; chưa mô phỏng
+  việc ghi metadata bền vững hay toàn bộ giao thức phục hồi khi cấp khối.
 - Mô phỏng nhật ký là redo metadata, chỉ áp dụng sau commit bền vững;
   không mô phỏng độ bền của byte nội dung hoặc lỗi ghi xé.
 - Snapshot rút cây metadata thành các con trỏ dữ liệu, không phải bố trí

@@ -3,7 +3,7 @@
   const copy = (value) => structuredClone(value);
   const stats = (items) => `<dl class="sim-state">${items.map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
   const table = (caption, heads, rows) => `<div class="tbl-wrap b6-table-wrap"><table class="tbl"><caption>${caption}</caption><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([h, ...cells]) => `<tr><th scope="row">${h}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const strip = (blocks, selected = [], read = [], kind = 'data') => `<ol class="b6-block-strip" aria-label="Các khối trên thiết bị">${blocks.map((id) => `<li class="${selected.includes(id) ? 'b6-now ' : ''}${read.includes(id) ? 'b6-read' : ''}${kind === 'index' ? ' b6-index' : ''}"><small>khối</small><b>${id}</b><span>${read.includes(id) ? 'đã đọc' : 'chưa đọc'}</span></li>`).join('')}</ol>`;
+  const strip = (blocks, selected = [], read = [], links = null) => `<ol class="b6-block-strip" aria-label="Các khối trên thiết bị">${blocks.map((id) => `<li class="${selected.includes(id) ? 'b6-now ' : ''}${read.includes(id) ? 'b6-read' : ''}"><small>khối</small><b>${id}</b>${links ? `<span class="b6-next-link">→ ${read.includes(id) ? links.get(id) : '?'}</span>` : ''}<span>${read.includes(id) ? 'đã đọc' : 'chưa đọc'}</span></li>`).join('')}</ol>`;
   const record = (frames, state, title, note) => frames.push({ ...copy(state), title, note });
 
   function openTrace(scenario) {
@@ -96,9 +96,46 @@
     const route = f.chain.slice();
     if ([1, 2].includes(f.method) && route.length < f.known.length && route.length && !f.done) route.push(f.physical[route.length]);
     const entries = f.physical.map((id, i) => `<li class="${i === f.target ? 'b6-target' : ''}"><small>logic ${i}</small><b>${f.known.includes(id) ? id : '?'}</b></li>`).join('');
-    const fat = f.method === 2 ? table('Các mục FAT đã cache; tra trong RAM không tính đọc thiết bị.', ['Mục FAT', 'Khối tiếp'], f.physical.map((id, i) => [`FAT[${id}]`, i === f.physical.length - 1 ? 'EOF' : f.physical[i + 1]])) : '';
+    const links = new Map(f.physical.map((id, i) => [id, f.physical[i + 1] ?? 'EOF']));
+    const fat = f.method === 2 ? table('FAT ở RAM, xếp theo số khối thiết bị. Giá trị mỗi mục là khối tiếp, không phải vị trí logic.', ['Mục FAT', 'Khối tiếp'], [...links].sort(([a], [b]) => a - b).map(([id, next]) => [`FAT[${id}]`, next])) : '';
     const index = f.method === 3 ? `<div class="b6-index-block ${f.indexRead ? 'b6-read' : ''}"><b>Khối chỉ mục 19 · ${f.indexRead ? 'đã đọc' : 'chưa đọc'}</b><ol class="b6-addresses">${entries}</ol></div>` : `<ol class="b6-addresses" aria-label="Ánh xạ đã biết hoặc cần lần theo">${entries}</ol>`;
-    return `<div class="b6-board"><p class="b6-key">${methods[f.method]} · đích logic ${f.target}. Dấu ? là địa chỉ chưa xác định được ở bước này; ô viền đậm là đích.</p>${index}<p class="b6-key">Các khối nội dung trên thiết bị, xếp theo số khối; nhãn “đã đọc” mới tính I/O:</p>${strip(f.physical.slice().sort((a, b) => a - b), f.active, f.touched)}<p class="b6-trail">Đường đang theo: <b>${route.length ? route.join(' → ') : f.method === 3 ? 'khối chỉ mục 19' : `khối đầu ${f.physical[0]}`}</b></p>${fat}</div>${stats([['Đọc thiết bị', f.reads], ['Địa chỉ đích', f.address ?? 'chưa biết'], ['Trạng thái', f.done ? 'Đã có dữ liệu đích' : f.address !== null ? 'Đã biết địa chỉ; chưa đọc dữ liệu đích' : 'Đang tìm']])}`;
+    return `<div class="b6-board"><p class="b6-key">${methods[f.method]} · đích logic ${f.target}. Dấu ? là địa chỉ chưa xác định được ở bước này; ô viền đậm là đích.</p>${index}<p class="b6-key">Các khối nội dung trên thiết bị, xếp theo số khối; nhãn “đã đọc” mới tính I/O.${f.method === 1 ? ' Mũi tên trong khối là con trỏ kế tiếp, chỉ biết sau khi đọc khối ấy.' : ''}</p>${strip(f.physical.slice().sort((a, b) => a - b), f.active, f.touched, f.method === 1 ? links : null)}<p class="b6-trail">Đường đang theo: <b>${route.length ? route.join(' → ') : f.method === 3 ? 'khối chỉ mục 19' : `khối đầu ${f.physical[0]}`}</b></p>${fat}</div>${stats([['Đọc thiết bị', f.reads], ['Địa chỉ đích', f.address ?? 'chưa biết'], ['Trạng thái', f.done ? 'Đã có dữ liệu đích' : f.address !== null ? 'Đã biết địa chỉ; chưa đọc dữ liệu đích' : 'Đang tìm']])}`;
+  }
+
+  function groupingTrace(scenario) {
+    const wanted = [3, 5][scenario];
+    const s = { wanted, ram: [3, 4, 5, 8], allocated: [], pending: null, reads: 0, copied: false, active: null };
+    const frames = [];
+    const add = (title, note) => record(frames, s, title, note);
+    add('Nhóm đầu đã ở RAM', 'Ba địa chỉ 3, 4, 5 có thể cấp ngay. Địa chỉ cuối 8 dẫn tới khối chứa nhóm tiếp theo, chưa được đọc.');
+    while (s.allocated.length < wanted) {
+      if (s.ram.length === 1) {
+        s.pending = s.ram[0]; s.ram = [12, 13, 14, 15]; s.reads += 1; s.copied = true; s.active = 8;
+        add('Đọc khối 8, giữ nhóm sau trong RAM', 'Đã lấy [12,13,14,15] ra khỏi khối 8. Chưa giao 8 cho dữ liệu; nó đang chờ được cấp. Địa chỉ cuối của nhóm mới là 15.');
+        s.allocated.push(s.pending); s.pending = null;
+        add('Bây giờ mới cấp khối 8', 'Tệp nhận khối 8 vì các địa chỉ từng nằm trong nó đã được giữ ở RAM. Ghi nội dung mới vào 8 không làm mất đường tới nhóm sau.');
+      } else {
+        const id = s.ram.shift(); s.allocated.push(id); s.active = id;
+        add(`Cấp khối ${id}`, `Lấy địa chỉ ${id} từ RAM; không đọc nội dung khối này để tìm nhóm. Đã cấp ${s.allocated.length}/${wanted} khối.`);
+      }
+    }
+    s.active = null;
+    add('Đủ số khối yêu cầu', `Tệp nhận ${s.allocated.join(', ')}. RAM còn [${s.ram.join(',')}]; mục cuối ${s.ram.at(-1)} vẫn dẫn tới nhóm tiếp theo. Đã đọc ${s.reads} khối mang nhóm trong lượt này.`);
+    return frames;
+  }
+
+  function groupingView(f) {
+    const queue = (ids, label, carrier = false) => `<ol class="b6-group-addresses" aria-label="${label}">${ids.map((id, i) => `<li class="${carrier && i === ids.length - 1 ? 'b6-group-carrier' : ''}"><b>${id}</b><span>${carrier && i === ids.length - 1 ? 'dẫn nhóm sau' : 'có thể cấp'}</span></li>`).join('')}</ol>`;
+    const allocated = f.allocated.map((id) => `<li class="${f.active === id ? 'b6-now' : ''}"><b>${id}</b><span>đã cấp</span></li>`).join('');
+    const carrierUsed = f.allocated.includes(8);
+    return `<div class="b6-board">
+      <p class="b6-key"><b>Địa chỉ đang giữ trong RAM</b> · mục cuối có vai trò dẫn tới nhóm sau.</p>
+      ${queue(f.ram, 'Nhóm địa chỉ trong RAM', true)}
+      <div class="b6-group-transfer ${f.pending !== null ? 'b6-read' : ''}">${f.pending !== null ? '↑ Đã chép nhóm vào RAM; khối 8 đang chờ được cấp.' : f.copied ? '↑ Nhóm sau đã chuyển vào RAM trước khi tái sử dụng 8.' : '↑ Khi chỉ còn địa chỉ 8, cần đọc khối này để lấy nhóm sau.'}</div>
+      <div class="b6-group-storage ${f.active === 8 ? 'b6-now' : ''}"><b>Khối 8 trên thiết bị</b>${carrierUsed ? '<p>Đã cấp cho tệp. Các địa chỉ cũ đã được giữ trong RAM.</p>' : `${queue([12, 13, 14, 15], 'Nhóm địa chỉ lưu trong khối 8', true)}<small>${f.copied ? 'Đã đọc và sao các địa chỉ lên RAM.' : 'Chưa đọc trong lượt này.'}</small>`}</div>
+      <p class="b6-key"><b>Các khối đã giao cho tệp, theo thứ tự cấp</b></p>
+      <ol class="b6-group-allocated" aria-label="Khối đã cấp">${allocated || '<li class="b6-empty">Chưa có</li>'}</ol>
+    </div>${stats([['Yêu cầu', `${f.wanted} khối`], ['Đã cấp', `${f.allocated.length}/${f.wanted}`], ['Đọc khối mang nhóm', f.reads]])}`;
   }
 
   function freeTrace(scenario) {
@@ -220,7 +257,7 @@
     add('Bình mở tệp', 'Phiên Bình bắt đầu khi giá trị là 10.');
     s.an = scenario === 2 ? 'không được sửa tên cũ' : 'mở và ghi 20';
     if (scenario === 0) { s.shared = 20; s.bValue = 20; }
-    add(scenario === 2 ? 'An thử ghi cùng tên: bị từ chối' : 'An ghi 20', scenario === 0 ? 'Hình ảnh chung được cập nhật ngay; các bên đang mở có thể quan sát 20.' : scenario === 1 ? '20 nằm trong bản nội dung phiên An; phiên Bình vẫn có bản nội dung 10.' : 'Muốn công bố 20 phải tạo tên/phiên bản khác. Tên đang xét vẫn là 10.');
+    add(scenario === 2 ? 'An thử ghi cùng tên: bị từ chối' : 'An ghi 20', scenario === 0 ? 'Bản nội dung chung được cập nhật ngay; các bên đang mở có thể quan sát 20.' : scenario === 1 ? '20 nằm trong bản nội dung phiên An; phiên Bình vẫn có bản nội dung 10.' : 'Muốn công bố 20 phải tạo tên/phiên bản khác. Tên đang xét vẫn là 10.');
     s.observations.push(s.bValue);
     add('Bình đọc trước khi An đóng', `Bình thấy ${s.bValue}. Đây là quan sát thứ nhất trên trục thời gian.`);
     s.an = 'đã đóng';
@@ -278,6 +315,7 @@
     open: { title: 'Tên tệp, bảng mở và hai vị trí đọc', subtitle: 'Báo cáo 10.000 byte; khối 4 KiB. Hai lần mở độc lập, chỉ đọc, không có sửa đồng thời.', controls: [['Tình huống', ['Hai lần mở độc lập', 'An đọc lại cùng khối']]], trace: openTrace, view: openView },
     allocation: { title: 'Đi tới một khối logic bằng bốn đường', subtitle: 'Báo cáo đã tăng tới 20.000 byte, 5 khối 4 KiB. FCB và FAT ở RAM; dữ liệu và bảng chỉ mục 19 chưa cache. Đếm I/O khối, không đếm mở tệp.', controls: [['Cách cấp phát', methods], ['Đích cần đọc', ['Khối logic 1', 'Khối logic 3']]], trace: allocationTrace, view: allocationView },
     free: { title: 'Quét bitmap và ghép các dải trống', subtitle: '16 khối, first fit từ khối 0; sau lần thử đầu, tệp khác giải phóng khối 5 và 6. Các thao tác được tuần tự hóa.', controls: [['Tình huống', ['Cấp 3 khối liên tiếp', 'Cấp 5 khối liên tiếp']]], trace: freeTrace, view: freeView },
+    grouping: { title: 'Hết nhóm địa chỉ thì lấy nhóm nào?', subtitle: 'Nhóm [3,4,5,8] đã ở RAM; khối 8 chứa [12,13,14,15]. Chọn lấy từ đầu nhóm. Chỉ đếm đọc khối mang nhóm, không đếm ghi dữ liệu hay metadata phục hồi.', controls: [['Tình huống', ['Cấp 3 khối', 'Cấp 5 khối']]], trace: groupingTrace, view: groupingView },
     journal: { title: 'Mất điện ở đâu thì giao dịch còn lại?', subtitle: 'Mô hình redo metadata: vị trí chính chỉ ghi sau commit; các giá trị nhật ký và commit được coi bền vững ở bước ghi tương ứng.', controls: [['Thời điểm sự cố', ['Trước commit', 'Sau commit, chưa áp dụng', 'Sau khi áp dụng bitmap']]], trace: journalTrace, view: journalView },
     snapshot: { title: 'Ai còn giữ khối B?', subtitle: 'Minh họa nguyên lý WAFL; cây metadata rút thành con trỏ dữ liệu. Khối chỉ được trả khi không còn phiên bản cần giữ.', controls: [['Tình huống', ['Sửa bản hiện hành', 'Tạo clone rồi sửa clone']]], trace: snapshotTrace, view: snapshotView },
     semantics: { title: 'Bình nhìn thấy 10 hay 20?', subtitle: 'Một tệp, một người ghi, các thao tác theo thứ tự. Bình mở trước khi An sửa. Bất biến: tên đã được công bố chia sẻ.', controls: [['Ngữ nghĩa', ['UNIX', 'Theo phiên', 'Bất biến']]], trace: semanticsTrace, view: semanticsView },
