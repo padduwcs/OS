@@ -46,6 +46,7 @@
             <a href="#vung-hoan-doi">11.6 · Swap-Space Management</a>
             <a href="#gan-ket-luu-tru">11.7 · Storage Attachment</a>
             <a href="#raid">11.8 · RAID Structure</a>
+<a href="#tong-ket-11">11.9 · Summary</a>
           </div>
         </div>
         <div class="nav-chapter">
@@ -58,6 +59,7 @@
             <a href="#vong-doi-io">12.5 · Transforming I/O Requests to Hardware Operations</a>
             <a href="#streams">12.6 · STREAMS</a>
             <a href="#hieu-nang">12.7 · Performance</a>
+<a href="#tong-ket-12">12.8 · Summary</a>
           </div>
         </div>
         <div class="nav-chapter">
@@ -105,7 +107,7 @@
 
         <h4 id="hdd">11.1.1 · Hard Disk Drives <span class="vi">Ổ đĩa cứng</span></h4>
         <p>Kho ảnh cũ của An nằm trên một ổ cứng gắn ngoài. Bên trong là một chồng <dfn>đĩa từ</dfn> (<span class="en">platter</span>) hai mặt phủ vật liệu từ; dữ liệu được ghi bằng cách từ hóa bề mặt. Trên mỗi mặt có một <dfn>đầu đọc–ghi</dfn> (<span class="en">read–write head</span>) bay sát bề mặt, và mọi đầu gắn trên một <dfn>cánh tay</dfn> (<span class="en">disk arm</span>) chung nên luôn di chuyển cùng nhau. Mỗi mặt đĩa chia thành các vòng tròn đồng tâm gọi là <dfn>rãnh</dfn> (<span class="en">track</span>), mỗi rãnh chia thành các <dfn>cung</dfn> (<span class="en">sector</span>), và tập các rãnh ở cùng một vị trí cánh tay trên mọi mặt là một <dfn>trụ</dfn> (<span class="en">cylinder</span>). Sector là đơn vị truyền nhỏ nhất, dài 512 byte cho tới khoảng năm 2010, sau đó chuyển dần sang 4 KiB. Hình dưới cho thấy các khái niệm này từ hai góc nhìn.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-hdd-1">
           <div class="b5-hdd-pair">
           <svg class="teaching-svg b5-hdd" viewBox="0 0 240 250" role="img" aria-labelledby="hdd-top-title hdd-top-desc">
             <title id="hdd-top-title">Một mặt đĩa nhìn từ trên</title>
@@ -147,7 +149,7 @@
         </figure>
         <p>Hình học đó quyết định hiệu năng. Đĩa quay ở tốc độ cố định, thường 5.400, 7.200, 10.000 hoặc 15.000 vòng mỗi phút (<span class="en">rotations per minute, RPM</span>). Muốn đọc một sector, ổ phải làm hai việc cơ học. Cánh tay dời đầu đọc tới đúng trụ, mất <dfn>thời gian tìm</dfn> (<span class="en">seek time</span>); rồi ổ chờ sector quay tới dưới đầu đọc, mất <dfn>độ trễ quay</dfn> (<span class="en">rotational latency</span>). Tổng hai khoảng là <dfn>thời gian định vị</dfn> (<span class="en">positioning time</span>, hay <span class="en">random-access time</span>). Sau đó dữ liệu mới chảy với <dfn>tốc độ truyền</dfn> (<span class="en">transfer rate</span>), cỡ hàng chục tới hàng trăm MB mỗi giây.</p>
         <p>Hãy tính với ổ gắn ngoài của An, quay 7.200 RPM. Một vòng mất 60.000 / 7.200 ≈ 8,33 ms; trung bình sector cần đọc cách đầu đọc nửa vòng, nên độ trễ quay trung bình là 4,17 ms. Giả sử thời gian tìm trung bình 9 ms và tốc độ truyền 160 MB/s. Thanh dưới chia nhỏ thời gian đọc một khối 4 KiB ở vị trí ngẫu nhiên.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-hdd-2">
           <div class="b5-timebar" role="img" aria-label="Thời gian đọc một khối 4 KiB: tìm 9 ms, chờ quay 4,17 ms, truyền 0,026 ms">
             <span class="seek" style="flex-grow:900"><b>Tìm</b> 9 ms</span><span class="rot" style="flex-grow:417"><b>Chờ quay</b> 4,17 ms</span><span class="xfer" style="flex-grow:3"></span>
           </div>
@@ -155,11 +157,11 @@
           <figcaption><b>Gần như toàn bộ thời gian là chờ cơ học.</b> Phần truyền dữ liệu chỉ chiếm khoảng 0,2%. Đọc liền một mạch 1 MiB liên tiếp chỉ phải định vị một lần: 13,2 + 6,6 ≈ 20 ms. Nếu 1 MiB đó rải rác thành 256 khối 4 KiB, tổng thời gian là 256 × 13,2 ≈ 3,4 giây, chậm hơn khoảng 170 lần.</figcaption>
         </figure>
         <p>Con số 170 lần là bài học chính của mục này: với HDD, <em>thứ tự</em> và <em>tính liền nhau</em> của các yêu cầu quyết định gần như tất cả, và đó là lý do mục 11.2 bỏ công sắp xếp hàng đợi. Cấu tạo cơ học còn kéo theo rủi ro: đầu đọc bay trên lớp khí dày cỡ micromet, và nếu chạm bề mặt thì gây <dfn>va đầu từ</dfn> (<span class="en">head crash</span>), thường phải thay cả ổ và mất dữ liệu nếu không có sao lưu hay RAID.</p>
-        <details class="deep"><summary><span class="q">Đọc thêm · tốc độ công bố và dung lượng HDD ngày nay</span></summary><div class="deep-body">
-          <p>Tốc độ truyền nhà sản xuất công bố luôn cao hơn tốc độ hiệu dụng, vì nó là tốc độ đầu đọc lấy bit khỏi mặt từ chứ chưa tính thời gian định vị và chi phí giao thức; bài tập 3 cuối buổi cho bạn tính khoảng cách này. Về dung lượng, tới năm 2025 các ổ HDD cho trung tâm dữ liệu đã vượt 30 TB nhờ ghi từ có hỗ trợ nhiệt (HAMR), nhưng thời gian tìm và độ trễ quay gần như không đổi vì bị giới hạn bởi cơ học.</p>
-        </div></details>
+        <details class="deep"><summary>Đọc thêm · tốc độ công bố và một mốc dung lượng ngoài sách</summary><div class="deep-body"><p>Tốc độ truyền liên tục không gồm toàn bộ thời gian định vị và xử lý yêu cầu; bài tập 3 cuối buổi cho tính khoảng cách giữa đọc ít byte và đọc một dải lớn. Dung lượng cũng không quyết định được độ trễ của một lần đọc ngẫu nhiên. Ví dụ ngoài giáo trình: <a href="https://www.seagate.com/as/en/stories/articles/seagate-introduces-hard-drive-capacities-of-up-to-36tb-extending-its-hamr-based-mozaic-3-technology-platform-pr/">Seagate công bố gửi mẫu HDD tới 36 TB vào tháng 1/2025</a>, dùng HAMR. Mốc dung lượng có ngày và phạm vi sản phẩm cụ thể; bài giảng vẫn dùng thông số giả định của ổ An để tính thời gian.</p></div></details>
 
         <h4 id="nvm">11.1.2 · Nonvolatile Memory Devices <span class="vi">Thiết bị nhớ không khả biến</span></h4>
+        <p>Chi phí cơ học vừa tính không áp dụng nguyên dạng cho mọi thiết bị lưu trữ. NVM giữ dữ liệu khi mất nguồn nhưng đọc và ghi bằng cơ chế điện tử, nên cần xét lại thao tác nào thực sự tốn thời gian. Ta vẫn có thể yêu cầu đọc cùng một khối logic mà bên trong thiết bị làm những việc khác hẳn HDD. Phần tổng quan dưới đây xét các đơn vị đọc, ghi, xóa; sau đó mới giải thích bộ điều khiển phối hợp chúng thế nào để phục vụ các lần lưu ảnh của An.</p>
+        <h4 id="tong-quan-nvm">11.1.2.1 · Overview of Nonvolatile Memory Devices <span class="vi">Tổng quan về thiết bị nhớ không khả biến</span></h4>
         <p>Toàn bộ 13 ms ở trên đến từ chuyển động cơ học. Thiết bị NVM bỏ hẳn phần đó: chúng hoàn toàn điện tử, thường gồm một bộ điều khiển và nhiều chip <dfn>NAND flash</dfn>. Đặt trong vỏ hình ổ đĩa thì gọi là <dfn>ổ thể rắn</dfn> (<span class="en">solid-state disk, SSD</span>); cùng công nghệ đó còn có dạng USB flash hoặc được hàn thẳng lên bo mạch điện thoại. Không có bộ phận chuyển động nên NVM bền hơn, tốn ít điện hơn và không có thời gian tìm hay độ trễ quay; đổi lại giá mỗi MB cao hơn. Vì nhanh tới mức bus cũ thành nút cổ chai, nhiều thiết bị được nối thẳng vào bus PCIe. Nhưng NAND có những ràng buộc riêng, tóm tắt trong bảng dưới.</p>
         <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ba thao tác trên NAND flash">
           <table class="tbl">
@@ -172,11 +174,11 @@
           </table>
         </div>
         <p>Hàng cuối là điểm mấu chốt. Theo giáo trình, mỗi ô NAND chịu được khoảng 100.000 chu kỳ ghi–xóa (<span class="en">program-erase cycle</span>), sau đó không giữ được dữ liệu. Vì hao mòn theo lượng ghi chứ không theo năm tháng, tuổi thọ NVM được đo bằng <dfn>số lần ghi đầy ổ mỗi ngày</dfn> (<span class="en">drive writes per day, DWPD</span>): một ổ 1 TB đạt 5 DWPD được kỳ vọng chịu 5 TB ghi mỗi ngày trong suốt thời hạn bảo hành.</p>
-        <div class="box idea"><div class="box-h">Bối cảnh 2026 · số chu kỳ ghi–xóa đã giảm</div><p>Con số 100.000 đúng với NAND loại SLC, 1 bit mỗi ô. SSD phổ thông ngày nay dùng TLC (3 bit) hoặc QLC (4 bit) để rẻ hơn, chỉ chịu cỡ vài nghìn chu kỳ hoặc ít hơn, nên các thuật toán ở mục tiếp theo càng quan trọng. Công nghệ 3D XPoint (Intel Optane) mà giáo trình nhắc tới đã bị khai tử năm 2022.</p></div>
+<details class="deep"><summary>Đọc thêm · phân biệt loại NAND và số liệu tuổi thọ</summary><div class="deep-body"><p>Con số khoảng 100.000 chu kỳ là mốc sách dùng để giải thích hao mòn, không áp cho mọi NAND. Ngoài sách, <a href="https://www.micron.com/products/storage/nand-flash">Micron phân biệt SLC, MLC, TLC và QLC</a> theo số bit mỗi ô, với đặc tính dung lượng và độ bền khác nhau. Mức chịu ghi còn phụ thuộc thiết kế và điều kiện sử dụng, nên khi xét cả ổ phải đọc thông số của chính sản phẩm. Sách còn nhắc DRAM có pin dự phòng và công nghệ 3D XPoint như các lựa chọn NVM khác; NVM không đồng nghĩa chỉ có NAND flash.</p></div></details>
 
         <h4 id="nand-ftl">11.1.2.2 · NAND Flash Controller Algorithms <span class="vi">Thuật toán của bộ điều khiển NAND flash</span></h4>
         <p>An sửa một bức ảnh rồi lưu lại, tức hệ thống tệp ghi lại cùng một khối logic. Trên HDD, việc này chỉ là ghi đè sector cũ. Trên NAND thì không thể, vì muốn ghi lại phải xóa, mà xóa thì phải xóa cả khối nhiều trang. Bộ điều khiển vì thế không ghi đè: nó ghi bản mới vào một trang trống ở chỗ khác và đánh dấu trang cũ là <em>không hợp lệ</em>. Để biết khối logic nào đang nằm ở trang vật lý nào, nó giữ một bảng gọi là <dfn>lớp dịch flash</dfn> (<span class="en">flash translation layer, FTL</span>), kèm trạng thái từng khối. Ý tưởng này rất giống bảng trang ở Buổi 4: hệ điều hành nói bằng địa chỉ logic, thiết bị tự chọn vị trí vật lý.</p>
-        <p>Khi ổ đầy mà vẫn có yêu cầu ghi, bộ điều khiển phải <dfn>thu gom rác</dfn> (<span class="en">garbage collection</span>): chép các trang còn hợp lệ của một khối sang chỗ khác rồi xóa cả khối. Nhưng ổ đầy thì chép sang đâu? Để luôn có chỗ, ổ giữ riêng một phần dung lượng mà hệ điều hành không thấy, thường khoảng 20%, gọi là <dfn>dự phòng dung lượng</dfn> (<span class="en">over-provisioning</span>). Vùng này còn giúp <dfn>cân bằng hao mòn</dfn> (<span class="en">wear leveling</span>): bộ điều khiển đặt dữ liệu mới vào những khối ít bị xóa, để không khối nào mòn sớm kéo cả ổ chết theo. Giống HDD, NVM cũng lưu mã sửa lỗi cho từng trang (mục 11.4) và loại bỏ trang hay lỗi; còn khi cả thiết bị hỏng thì chỉ RAID mới cứu được dữ liệu.</p>
+        <p>Khi ổ đầy mà vẫn có yêu cầu ghi, bộ điều khiển phải <dfn>thu gom rác</dfn> (<span class="en">garbage collection</span>): chép các trang còn hợp lệ của một khối sang chỗ khác rồi xóa cả khối. Nhưng ổ đầy thì chép sang đâu? Để luôn có chỗ, ổ giữ riêng một phần dung lượng mà hệ điều hành không thấy, thường khoảng 20%, gọi là <dfn>dự phòng dung lượng</dfn> (<span class="en">over-provisioning</span>). Vùng này còn giúp <dfn>cân bằng hao mòn</dfn> (<span class="en">wear leveling</span>): bộ điều khiển đặt dữ liệu mới vào những khối ít bị xóa, để không khối nào mòn sớm kéo cả ổ chết theo. Giống HDD, NVM cũng lưu mã sửa lỗi cho từng trang (mục 11.4) và loại bỏ trang hay lỗi; còn khi cả thiết bị hỏng thì cần một nguồn dữ liệu khác, như bản dự phòng RAID hoặc bản sao lưu.</p>
         <p>Mọi thuật toán này chạy trong bộ điều khiển, hệ điều hành chỉ đọc ghi khối logic. Nhưng chúng làm hiệu năng thay đổi theo mức đầy của ổ, nên cần hiểu. Mô phỏng dưới đây thu nhỏ một SSD còn 4 khối, mỗi khối 4 trang; máy tính chỉ thấy 8 khối logic ứng với 8 bức ảnh, nên vùng dự phòng lớn hơn thực tế để dễ quan sát.</p>
         <div class="box predict"><div class="box-h">Đoán trước</div><p>Sau khi máy tính ghi đủ 8 ảnh rồi ghi lại 4 ảnh trong số đó, ổ hết khối trống. Lần ghi tiếp theo buộc bộ điều khiển thu gom rác. Nó sẽ phải chép bao nhiêu trang? Nếu trước đó An xóa một bức ảnh và hệ thống tệp báo cho ổ biết, con số đó thay đổi thế nào?</p></div>
         <div id="mo-phong-ftl" data-io-lab="ftl">
@@ -186,21 +188,18 @@
 
         <h4 id="ram-drive">11.1.3 · Volatile Memory <span class="vi">Bộ nhớ khả biến dùng làm ổ</span></h4>
         <p>DRAM cũng có thể đóng vai lưu trữ thứ cấp. Một <dfn>ổ RAM</dfn> (<span class="en">RAM drive</span>, hay <span class="en">RAM disk</span>) là một phần DRAM được driver trình ra như một thiết bị lưu trữ, thường kèm hệ thống tệp: nhanh nhất cho tệp tạm, nhưng mất sạch khi tắt máy. Thư mục <code>/tmp</code> kiểu <code>tmpfs</code> và hệ thống tệp gốc tạm <code>initrd</code> lúc khởi động Linux là hai ví dụ.</p>
-        <details class="deep"><summary><span class="q">Đọc thêm · băng từ</span></summary><div class="deep-body">
-          <p>Băng từ (<span class="en">magnetic tape</span>) chứa rất nhiều và không khả biến, nhưng truy cập ngẫu nhiên chậm hơn HDD khoảng một nghìn lần và chậm hơn SSD khoảng một trăm nghìn lần, vì phải cuộn tới đúng chỗ. Khi đã định vị, nó đọc ghi nhanh ngang HDD, nên chủ yếu dùng để sao lưu và lưu trữ ít dùng. Giáo trình lấy ví dụ LTO-6; thế hệ LTO-9 (2021) chứa 18 TB không nén trên một cuộn.</p>
-        </div></details>
+        <details class="deep"><summary>Đọc thêm · băng từ và một ví dụ sau ấn bản 2018</summary><div class="deep-body"><p>Băng từ không khả biến và chứa được nhiều dữ liệu, nhưng phải cuộn tới đúng vị trí nên truy cập ngẫu nhiên rất chậm; sách so mức chậm hơn HDD khoảng một nghìn lần, SSD khoảng một trăm nghìn lần. Khi đã định vị, truyền tuần tự có thể nhanh ngang HDD, phù hợp sao lưu hoặc lưu trữ ít dùng. Sách lấy LTO-6 làm ví dụ. Mốc bổ sung có nguồn: <a href="https://datastorage-na.fujifilm.com/news/fujifilm-launches-lto-ultrium-9-data-cartridge-increasing-capacity-and-speed-for-the-next-generation-of-secure-data-storage/">Fujifilm giới thiệu LTO-9 năm 2021</a> với 18 TB không nén; cần phân biệt dung lượng gốc với số liệu có giả định nén.</p></div></details>
 
         <h4 id="ket-noi">11.1.4 · Secondary Storage Connection Methods <span class="vi">Cách nối thiết bị lưu trữ vào máy</span></h4>
-        <p>Thiết bị lưu trữ nối vào máy qua bus hệ thống hoặc bus vào/ra như SATA (phổ biến nhất), SAS, USB hay <span lang="en">fibre channel</span>; riêng NVM có giao tiếp <dfn>NVMe</dfn> (<span class="en">NVM express</span>) nối thẳng vào bus PCI. Dữ liệu trên bus do các <dfn>bộ điều khiển</dfn> (<span class="en">controller</span>, hay <span class="en">host-bus adapter, HBA</span>) chuyển: máy đặt lệnh vào bộ điều khiển phía máy, lệnh được gửi tới bộ điều khiển trong ổ, và dữ liệu đi từ cache của ổ vào RAM bằng DMA. Ngày nay SATA dừng ở khoảng 600 MB/s, trong khi SSD NVMe trên PCIe 4.0 và 5.0 đọc tuần tự khoảng 7 và 14 GB/s.</p>
+        <p>Thiết bị lưu trữ nối vào máy qua bus hệ thống hoặc bus I/O như SATA, SAS, USB hay fibre channel; NVM có giao diện NVMe trên PCIe. Các <dfn>bộ điều khiển</dfn> (<span class="en">controller</span>, phía máy còn gọi là host-bus adapter, HBA) chuyển lệnh giữa máy và thiết bị, rồi dữ liệu đi vào RAM nhờ DMA. Đường nối đặt một giới hạn riêng: giả sử ổ đọc được 1.000 MB/s nhưng cổng chỉ chuyển hữu ích 600 MB/s, đường đó không thể duy trì 1.000 MB/s. Cần xét cả thiết bị lẫn kết nối, thay vì lấy tốc độ một thành phần làm tốc độ của toàn đường I/O.</p>
 
         <h4 id="anh-xa-dia-chi">11.1.5 · Address Mapping <span class="vi">Ánh xạ địa chỉ</span></h4>
-        <p>HDD có rãnh, cung, trụ; NVM có chip, khối, trang. Để hệ điều hành không phải nói chuyện bằng những tọa độ đó, mọi thiết bị được trình ra như một mảng một chiều gồm các <dfn>khối logic</dfn> (<span class="en">logical block</span>), đánh số bằng <dfn>địa chỉ khối logic</dfn> (<span class="en">logical block address, LBA</span>), và thiết bị tự ánh xạ mỗi khối tới một sector hay trang vật lý. Trên HDD, ánh xạ đi theo thứ tự tự nhiên: hết một rãnh, hết các rãnh của một trụ, rồi sang trụ kế tiếp từ ngoài vào trong. Nếu mọi rãnh có <var>S</var> sector và ổ có <var>H</var> đầu đọc, thì trụ = ⌊LBA / (<var>H</var> × <var>S</var>)⌋, đầu đọc = ⌊LBA / <var>S</var>⌋ mod <var>H</var>, sector = LBA mod <var>S</var>. Chẳng hạn với 4 đầu đọc và 100 sector mỗi rãnh, LBA 1.789 nằm ở trụ 4, phần dư 189, tức đầu đọc 1, sector 89.</p>
-        <p>Thực tế phép đổi khó làm, vì ba lý do: sector hỏng được thay ngầm bằng sector dự phòng ở chỗ khác; số sector mỗi rãnh không cố định; và nhà sản xuất tự quản lý ánh xạ bên trong. Chuyện số sector mỗi rãnh đến từ việc rãnh ngoài dài hơn rãnh trong. Cách <dfn>vận tốc dài không đổi</dfn> (<span class="en">constant linear velocity, CLV</span>) giữ mật độ bit đều nên rãnh ngoài chứa nhiều sector hơn, và ổ quay nhanh dần khi đầu đọc vào trong; CD và DVD dùng cách này. Cách <dfn>vận tốc góc không đổi</dfn> (<span class="en">constant angular velocity, CAV</span>) giữ tốc độ quay cố định, và theo giáo trình thì HDD dùng cách này. Dù vậy, các thuật toán vẫn dựa trên một giả định đơn giản: <em>LBA gần nhau thì nằm gần nhau, LBA tăng thì vị trí vật lý nói chung cũng tăng</em>. Mục 11.2 dựa hoàn toàn vào giả định đó.</p>
-        <details class="deep"><summary><span class="q">Đọc thêm · ghi theo vùng, SMR và ổ lai</span></summary><div class="deep-body">
-          <p>Mô tả CAV là mô hình đơn giản hóa: HDD hiện đại quay đều nhưng chia mặt đĩa thành nhiều vùng (<span lang="en">zoned bit recording</span>), vùng ngoài có nhiều sector mỗi rãnh hơn nên đọc tuần tự ở các LBA nhỏ nhanh hơn hẳn. Giáo trình cũng nhắc tới ổ ghi từ chồng lớp (SMR) mật độ cao nhưng ghi chậm, và các thiết bị lai NVM với HDD; chúng cần thuật toán cache và lập lịch riêng.</p>
-        </div></details>
+<p>Hai thiết bị có cấu tạo rất khác nhau, vậy hệ điều hành phải chỉ nơi cần đọc bằng cách nào? Nếu mỗi driver đều phải nhận rãnh, đầu đọc hoặc trang flash, phần còn lại của kernel sẽ phụ thuộc chặt vào từng loại ổ. Giao diện chung thay chúng bằng một mảng <dfn>khối logic</dfn> (<span class="en">logical block</span>), đánh số qua <dfn>địa chỉ khối logic</dfn> (<span class="en">logical block address, LBA</span>). Kernel yêu cầu đọc khối 1.789; bộ điều khiển chịu trách nhiệm tìm vị trí vật lý tương ứng. Cách gọi ấy giữ nguyên ngay cả khi thiết bị phải thay một vị trí hỏng.</p>
+<p>Để thấy phép đổi địa chỉ trong mô hình HDD đơn giản của sách, giả sử mỗi rãnh có 100 sector và ổ có 4 đầu đọc. Mỗi trụ khi đó chứa 400 sector. LBA 1.789 vượt bốn trụ đầu, tức 1.600 sector, nên thuộc trụ 4 và còn dư 189. Trong trụ đó, bỏ qua rãnh 100 sector của đầu đọc 0 thì còn 89: kết quả là đầu đọc 1, sector 89. Tất cả chỉ số ở đây bắt đầu từ 0; cộng ngược <code>4×400+1×100+89</code> sẽ được 1.789.</p>
+<p>Nếu mọi rãnh có <code>S</code> sector và ổ có <code>H</code> đầu đọc, cách tính trên viết thành <code>trụ = ⌊LBA/(H×S)⌋</code>, <code>đầu đọc = ⌊LBA/S⌋ mod H</code>, <code>sector = LBA mod S</code>. Ổ thật không nhất thiết tuân theo hình học đều ấy: số sector có thể khác giữa các rãnh, vị trí hỏng được thay ngầm và nhà sản xuất giữ ánh xạ bên trong. Các thuật toán tiếp theo chỉ dùng giả định gần đúng rằng LBA gần nhau thường có lợi cho truy cập liên tiếp, chứ không yêu cầu kernel biết chính xác vị trí trên mặt đĩa.</p><details class="deep"><summary>Đọc thêm · tốc độ quay, mật độ ghi và các biến thể trong sách</summary><div class="deep-body"><p>Rãnh ngoài dài hơn rãnh trong nên có thể chứa nhiều sector hơn. <dfn>Vận tốc dài không đổi</dfn> (<span class="en">constant linear velocity, CLV</span>) điều chỉnh tốc độ quay để vận tốc bề mặt tại đầu đọc tương đối đều; CD và DVD là ví dụ trong sách. <dfn>Vận tốc góc không đổi</dfn> (<span class="en">constant angular velocity, CAV</span>) giữ tốc độ quay cố định, như HDD. CAV không buộc mọi rãnh chứa bằng nhau: cách ghi theo vùng cho phép vùng ngoài có nhiều sector hơn, nên không thể áp công thức hình học đều cho mọi ổ thật.</p>
+<p>Giáo trình còn nhắc tới ghi từ chồng lớp (SMR) để tăng mật độ, và thiết bị lai kết hợp NVM với HDD. Những biến thể này đổi đặc tính ghi hoặc thêm một tầng cache, nên cần thuật toán điều khiển phù hợp. Điểm chung vẫn là tách địa chỉ mà hệ điều hành yêu cầu khỏi cách thiết bị thực hiện bên trong. Khi đánh giá một thuật toán lập lịch, cần ghi rõ mô hình đang giả định; quãng đường đầu đọc trong ví dụ chỉ là một cách ước lượng chi phí, không phải mô tả đầy đủ firmware của ổ.</p></div></details>
 
-        <h3 id="lap-lich-hdd">11.2 · HDD Scheduling <span class="vi">Lập lịch ổ đĩa cứng</span></h3>
+<h3 id="lap-lich-hdd">11.2 · HDD Scheduling <span class="vi">Lập lịch ổ đĩa cứng</span></h3>
         <p>Mục 11.1 cho thấy thời gian tìm chiếm phần lớn mỗi lần truy cập HDD. Hệ điều hành muốn giảm thời gian truy cập và tăng <dfn>băng thông</dfn> (<span class="en">bandwidth</span>), tức tổng số byte được truyền chia cho tổng thời gian từ yêu cầu đầu tiên tới lúc lần truyền cuối xong. Cả hai cải thiện được chỉ bằng cách chọn <em>thứ tự</em> phục vụ. Mỗi yêu cầu vào/ra mang theo chiều đọc hay ghi, tệp nào, địa chỉ bộ nhớ và lượng dữ liệu; nếu ổ đang bận, nó vào hàng đợi của ổ. Hàng đợi càng dài, driver càng có nhiều lựa chọn sắp xếp. Tình huống rất giống lập lịch CPU ở Buổi 2, chỉ khác chi phí chuyển giữa hai việc giờ là quãng đường cánh tay phải đi.</p>
         <p>Ổ hiện đại không còn để lộ hình học và tự ánh xạ LBA, nên mục tiêu lập lịch ngày nay là công bằng, kịp thời, và gom các lần truy cập tuần tự. Các thuật toán dưới đây dựa trên giả định ở mục 11.1.5 và đo chi phí bằng số trụ đầu đọc đi qua; độ trễ quay bị bỏ qua vì hệ điều hành không biết đĩa đang quay tới đâu. Ví dụ dùng đúng hàng đợi của giáo trình: ứng dụng xem ảnh cần đọc tám ảnh thu nhỏ ở các trụ <b>98, 183, 37, 122, 14, 124, 65, 67</b> theo thứ tự đến, đĩa có các trụ 0 tới 199, và đầu đọc đang ở trụ <b>53</b>.</p>
 
@@ -239,9 +238,7 @@
 
         <h4 id="chon-thuat-toan">11.2.4 · Selection of a Disk-Scheduling Algorithm <span class="vi">Chọn thuật toán lập lịch đĩa</span></h4>
         <p>Thứ tự tối ưu luôn tính được, nhưng phép tính thường tốn hơn phần tiết kiệm so với SCAN. Hiệu năng còn phụ thuộc mạnh vào tải: nếu hàng đợi thường chỉ có một yêu cầu thì mọi thuật toán đều như FCFS. Khi tải nặng, SCAN và C-SCAN tốt hơn vì ít gây đói, nhưng ít đói chưa phải hết đói. Vì vậy Linux tạo bộ lập lịch <dfn>deadline</dfn>: hàng đợi đọc và ghi tách riêng, đọc được ưu tiên vì tiến trình thường bị chặn khi đọc; mỗi loại có một hàng sắp theo LBA, thực chất là C-SCAN, và một hàng FCFS. Yêu cầu được gửi theo lô từ hàng LBA, và nếu hàng FCFS có yêu cầu đã chờ quá ngưỡng, mặc định 500 ms, thì lô tiếp theo phải chứa nó. Nhờ vậy không yêu cầu nào chờ mãi.</p>
-        <details class="deep"><summary><span class="q">Đọc thêm · NOOP, CFQ trong RHEL 7 và bộ lập lịch Linux ngày nay</span></summary><div class="deep-body">
-          <p>Trong Red Hat Enterprise Linux 7 mà giáo trình mô tả, deadline là mặc định; NOOP được khuyên dùng cho thiết bị nhanh như NVM; CFQ (<span lang="en">Completely Fair Queueing</span>) là mặc định cho ổ SATA, với ba hàng đợi ưu tiên tuyệt đối là thời gian thực, nỗ lực tốt nhất và rảnh, và có thể chủ động chờ một tiến trình sắp gửi thêm yêu cầu gần đó. Từ Linux 5.0 (2019), ba bộ lập lịch kiểu cũ này bị gỡ; lớp khối nhiều hàng đợi hiện có <code>mq-deadline</code>, <code>bfq</code>, <code>kyber</code> và <code>none</code>, và SSD NVMe thường dùng <code>none</code>.</p>
-        </div></details>
+        <details class="deep"><summary>Đọc thêm · NOOP và CFQ trong phạm vi giáo trình</summary><div class="deep-body"><p>Ví dụ Red Hat Enterprise Linux 7 của sách dùng deadline làm mặc định và bàn NOOP cho thiết bị nhanh như NVM. CFQ (Completely Fair Queueing) được mô tả với ba lớp ưu tiên: thời gian thực, nỗ lực tốt nhất và rảnh; nó có thể chờ có chủ đích để nhận thêm yêu cầu gần vị trí hiện tại. Các tên và lựa chọn này giải thích thiết kế trong bối cảnh của giáo trình, không phải khuyến nghị chọn bộ lập lịch cho mọi kernel hoặc thiết bị hiện hành. Phần cốt lõi là phối hợp thứ tự LBA, thời hạn chờ và công bằng.</p></div></details>
 
         <h3 id="lap-lich-nvm">11.3 · NVM Scheduling <span class="vi">Lập lịch thiết bị NVM</span></h3>
         <p>Mọi thuật toán ở mục 11.2 nhằm giảm quãng đường đầu đọc. NVM không có đầu đọc, nên thường dùng FCFS; bộ lập lịch NOOP của Linux là FCFS kèm gộp các yêu cầu kề nhau. Thời gian đọc trên NVM khá đều, nhưng thời gian ghi thì không, nên vài bộ lập lịch cho SSD chỉ gộp các lần ghi kề nhau còn đọc thì theo FCFS. Khác biệt giữa hai loại thiết bị rõ nhất ở truy cập ngẫu nhiên, đo bằng <dfn>số thao tác vào/ra mỗi giây</dfn> (<span class="en">input/output operations per second, IOPS</span>), như bảng dưới.</p>
@@ -291,7 +288,7 @@
           </table>
         </div>
         <p>Bảng cho thấy phân vùng và tập đĩa khác nhau: phân vùng là một lát cắt của một ổ, còn tập đĩa là thứ mang hệ thống tệp và có thể trải trên nhiều ổ, như một bộ RAID ở mục 11.8. Khi nhận ra thiết bị, hệ điều hành đọc bảng phân vùng, tạo mục thiết bị cho từng phân vùng (trên Linux là trong <code>/dev</code>), rồi <dfn>gắn</dfn> (<span class="en">mount</span>) mỗi hệ thống tệp vào một vị trí để dùng được. Hình dưới là bố cục ổ SSD trên laptop của An.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-dinh-dang-1">
           <div class="b5-disk-strip" role="img" aria-label="Bố cục ổ SSD của An: bảng phân vùng, phân vùng khởi động, phân vùng hệ điều hành, phân vùng hoán đổi, phân vùng dữ liệu ảnh">
             <span class="meta-part" style="flex-grow:4"><b>Bảng phân vùng</b><small>vị trí cố định</small></span>
             <span class="boot-part" style="flex-grow:8"><b>Khởi động</b><small>có cờ boot</small></span>
@@ -301,11 +298,11 @@
           </div>
           <figcaption><b>Một ổ, nhiều phân vùng.</b> Mỗi phân vùng được coi như một thiết bị riêng, và phân vùng hoán đổi không có hệ thống tệp nào. Trên Windows, mỗi tập đĩa có một chữ cái như C:, D:; trên Linux, mọi tập đĩa được gắn vào cùng một cây thư mục.</figcaption>
         </figure>
-        <p>Hai chi tiết nữa đáng nhớ. Hệ thống tệp thường gom khối thành <dfn>cụm</dfn> (<span class="en">cluster</span>) để I/O mang tính tuần tự hơn. Ngược lại, cơ sở dữ liệu có thể dùng cả phân vùng như một dãy khối thô không có hệ thống tệp, gọi là <dfn>đĩa thô</dfn> (<span class="en">raw disk</span>), với <dfn>I/O thô</dfn> (<span class="en">raw I/O</span>) bỏ qua bộ đệm, khóa tệp và mọi dịch vụ khác của hệ thống tệp; Linux đạt hiệu quả tương tự bằng cờ <code>O_DIRECT</code> khi <code>open()</code>.</p>
+        <p>Hai chi tiết nữa đáng nhớ. Hệ thống tệp thường gom khối thành <dfn>cụm</dfn> (<span class="en">cluster</span>) để I/O mang tính tuần tự hơn. Ngược lại, cơ sở dữ liệu có thể dùng cả phân vùng như một dãy khối thô không có hệ thống tệp, gọi là <dfn>đĩa thô</dfn> (<span class="en">raw disk</span>), với <dfn>I/O thô</dfn> (<span class="en">raw I/O</span>) bỏ qua bộ đệm, khóa tệp và mọi dịch vụ khác của hệ thống tệp; Direct I/O là một lựa chọn khác để giảm tầng cache khi vẫn dùng tệp; §12.3.1 sẽ phân biệt rõ với truy cập phân vùng thô.</p>
 
         <h4 id="khoi-khoi-dong">11.5.2 · Boot Block <span class="vi">Khối khởi động</span></h4>
         <p>Buổi 1 đã kể về khởi động; giờ ta nhìn từ phía ổ. Khi bật máy, một <em>trình nạp khởi động</em> (<span class="en">bootstrap loader</span>) nhỏ nằm trong flash firmware trên bo mạch chủ khởi tạo phần cứng rồi đọc các <dfn>khối khởi động</dfn> (<span class="en">boot blocks</span>) ở vị trí cố định trên ổ. Các khối này chứa chương trình khởi động đầy đủ, như <code>grub2</code> của Linux, đủ thông minh để tìm và nạp cả hệ điều hành. Ổ có phân vùng khởi động gọi là <dfn>đĩa khởi động</dfn> (<span class="en">boot disk</span>). Ví dụ của giáo trình là Windows, với mã khởi động đặt ở khối đầu tiên của ổ, gọi là <dfn>bản ghi khởi động chính</dfn> (<span class="en">master boot record, MBR</span>), như hình dưới.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-khoi-khoi-dong-1">
           <ol class="b5-boot">
             <li class="mbr"><b>MBR</b><small>mã khởi động + bảng phân vùng</small></li>
             <li class="boot"><b>Phân vùng 1</b><small>phân vùng khởi động: sector đầu là boot sector</small></li>
@@ -320,7 +317,7 @@
           </ol>
           <figcaption><b>Khởi động qua ba chặng.</b> Mỗi chặng chỉ cần biết đủ để nạp chặng sau: firmware chỉ biết đọc một sector, mã trong MBR hiểu bảng phân vùng, boot sector mới biết kernel nằm ở đâu.</figcaption>
         </figure>
-        <div class="box idea"><div class="box-h">Bối cảnh 2026 · UEFI và GPT</div><p>MBR chỉ chứa bốn phân vùng chính và, với sector 512 byte, không quản lý được ổ lớn hơn 2 TiB. Máy tính hiện nay dùng firmware UEFI cùng bảng phân vùng GPT: UEFI đọc trình nạp từ một phân vùng hệ thống EFI thay vì chạy mã trong MBR, và Secure Boot kiểm tra chữ ký trình nạp để chặn kiểu virus ghi đè mã khởi động mà giáo trình cảnh báo. Windows 11 bắt buộc UEFI.</p></div>
+        <details class="deep"><summary>Đọc thêm · phân biệt mô hình MBR với UEFI/GPT</summary><div class="deep-body"><p>Khối khởi động trong hình theo ví dụ MBR của sách. MBR có bốn mục phân vùng chính và với sector 512 byte gặp giới hạn địa chỉ khoảng 2 TiB. Đối chiếu ngoài sách: <a href="https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/configure-uefigpt-based-hard-drive-partitions?view=windows-11">Microsoft mô tả triển khai Windows trên thiết bị UEFI/GPT</a>, với phân vùng hệ thống EFI chứa tệp khởi động. Vì vậy không nên biến chuỗi MBR thành công thức khởi động cho mọi máy. Điều chung cần giữ là firmware phải tìm được mã có khả năng nạp phần tiếp theo của hệ thống.</p></div></details>
 
         <h4 id="khoi-hong">11.5.3 · Bad Blocks <span class="vi">Khối hỏng</span></h4>
         <p>Ổ có dung sai rất nhỏ nên dễ hỏng, và thường gặp nhất là vài sector hỏng chứ không phải cả ổ. Ổ đời cũ để hệ điều hành tự xử lý: quét khi định dạng và đánh dấu khối hỏng, hoặc chạy lệnh như <code>badblocks</code>. Ổ hiện đại để bộ điều khiển lo: nó giữ danh sách khối hỏng và một số sector dự phòng mà hệ điều hành không thấy. Khi hệ điều hành đọc khối 87 và ECC báo sector hỏng, bộ điều khiển báo lỗi I/O, thay sector đó bằng một sector dự phòng, và từ đó mọi lần đọc khối 87 được chuyển tới sector thay thế. Cách này gọi là <dfn>thay sector</dfn> (<span class="en">sector sparing</span>, hay <span class="en">forwarding</span>).</p>
@@ -341,15 +338,15 @@
 
         <h4 id="dung-swap">11.6.1 · Swap-Space Use <span class="vi">Vùng hoán đổi dùng vào việc gì</span></h4>
         <p>Hệ thống hoán đổi cả tiến trình chứa cả ảnh tiến trình, còn hệ thống phân trang chỉ chứa trang bị đẩy ra, nên lượng cần dao động từ vài MB tới nhiều GB. Ước lượng thừa an toàn hơn ước lượng thiếu, vì hết vùng hoán đổi thì hệ thống có thể phải hủy tiến trình hoặc sập; Linux trước kia khuyên gấp đôi RAM, nay dùng ít hơn nhiều. Linux cũng cho phép nhiều vùng hoán đổi trên nhiều thiết bị để chia tải I/O.</p>
+<p>Để ước lượng theo nhu cầu thay vì một tỉ lệ RAM cố định, giả sử ứng dụng chỉnh ảnh của An có lúc cần đẩy 128 MiB bộ nhớ ẩn danh ra ngoài. Với trang 4 KiB, riêng lượng đó cần <code>128×1.024/4 = 32.768</code> ô hoán đổi. Đây là số của tình huống giả định, chưa gồm tải khác. Trang mã sạch có thể đọc lại từ tệp nên không nhất thiết cần một ô swap tương ứng. Vì thế tổng RAM và dung lượng chương trình trên ổ chưa đủ để suy ra chính xác lượng swap cần dùng.</p>
 
-        <h4 id="vi-tri-swap">11.6.2 · Swap-Space Location <span class="vi">Đặt vùng hoán đổi ở đâu</span></h4>
-        <p>Vùng hoán đổi có thể là một tệp lớn trong hệ thống tệp, hoặc một phân vùng thô riêng. Bảng dưới so sánh hai lựa chọn; Linux hỗ trợ cả hai và để người quản trị chọn.</p>
+        <h4 id="vi-tri-swap">11.6.2 · Swap-Space Location <span class="vi">Đặt vùng hoán đổi ở đâu</span></h4><p>Khi cần thêm chỗ hoán đổi, An có thể dùng một tệp trong hệ thống tệp hoặc dành riêng một phân vùng thô. Tệp dễ tạo và thay đổi hơn, nhưng đường I/O phải biết các khối nào thuộc tệp; phân vùng riêng cho phép một trình quản lý chuyên tối ưu cho chuyển trang. Đây là khác biệt về cách tổ chức và đường tìm khối, không phải lời hứa mọi tệp swap đều chậm hơn mọi phân vùng swap. Bảng so sánh theo mô hình giáo trình giúp tách tính linh hoạt khỏi mục tiêu hiệu năng; tốc độ thực còn phụ thuộc cách triển khai.</p>
         <div class="tbl-wrap" tabindex="0" role="region" aria-label="So sánh tệp hoán đổi và phân vùng hoán đổi">
           <table class="tbl">
             <thead><tr><th scope="col"></th><th scope="col">Tệp hoán đổi</th><th scope="col">Phân vùng hoán đổi thô</th></tr></thead>
             <tbody>
               <tr><th scope="row">Quản lý</th><td>Dùng thủ tục bình thường của hệ thống tệp</td><td>Trình quản lý riêng, tối ưu cho tốc độ chứ không cho hiệu quả lưu trữ</td></tr>
-              <tr><th scope="row">Hiệu năng</th><td>Chậm hơn vì đi qua cấu trúc hệ thống tệp</td><td>Nhanh hơn; phân mảnh trong chấp nhận được vì dữ liệu sống ngắn và được xóa mỗi lần khởi động</td></tr>
+              <tr><th scope="row">Hiệu năng</th><td>Có thể thêm chi phí qua cấu trúc hệ thống tệp; tùy triển khai</td><td>Nhanh hơn; phân mảnh trong chấp nhận được vì dữ liệu sống ngắn và được xóa mỗi lần khởi động</td></tr>
               <tr><th scope="row">Đổi kích thước</th><td>Dễ</td><td>Cố định; muốn thêm phải phân vùng lại hoặc thêm vùng khác</td></tr>
             </tbody>
           </table>
@@ -357,7 +354,8 @@
 
         <h4 id="vi-du-swap">11.6.3 · Swap-Space Management: An Example <span class="vi">Ví dụ quản lý vùng hoán đổi</span></h4>
         <p>UNIX truyền thống chép cả tiến trình ra vùng đĩa liền nhau, rồi chuyển dần sang kết hợp với phân trang. Solaris thêm cải tiến ta đã gặp ở Buổi 4: trang mã được đọc lại từ tệp chương trình nên khi bị đẩy ra chỉ việc bỏ đi, và vùng hoán đổi chỉ dành cho <em>bộ nhớ ẩn danh</em> như stack, heap; bản Solaris sau còn chỉ cấp chỗ hoán đổi khi trang thật sự bị đẩy ra. Linux cũng vậy. Mỗi vùng hoán đổi của Linux gồm các <em>ô trang</em> 4 KiB, đi kèm một <dfn>bản đồ hoán đổi</dfn> (<span class="en">swap map</span>) là mảng bộ đếm, mỗi phần tử ứng với một ô, như hình dưới.</p>
-        <figure class="fig">
+<p>Giả sử ô số 2 trong hình chứa trang mà ba tiến trình cùng tham chiếu, nên bộ đếm là 3. Một tiến trình kết thúc chỉ làm số đếm giảm còn 2; nếu đánh dấu ô rảnh ngay lúc đó, lần cấp tiếp có thể ghi đè dữ liệu hai tiến trình còn lại vẫn cần. Tiếp tục bỏ từng tham chiếu thì số đếm lần lượt về 1 rồi 0; chỉ lúc bằng 0 ô mới được dùng lại. Cấu trúc bộ đếm vì thế giữ thông tin tuổi thọ mà một nhãn “đã dùng” đơn thuần không biểu diễn hết.</p>
+        <figure class="fig" id="hinh-vi-du-swap-1">
           <ol class="b5-swapmap" aria-label="Bản đồ hoán đổi gồm năm ô">
             <li class="used"><b>1</b><small>ô 0</small></li>
             <li><b>0</b><small>ô 1</small></li>
@@ -372,31 +370,24 @@
         </div></details>
 
         <h3 id="gan-ket-luu-tru">11.7 · Storage Attachment <span class="vi">Cách gắn kết lưu trữ</span></h3>
-        <p>Thư viện ảnh của An trải ra nhiều nơi: SSD trong laptop, ổ cứng cắm USB, hộp NAS ở nhà và một dịch vụ đám mây. Mỗi nơi được truy cập một cách khác nhau. Bảng dưới đặt bốn cách gắn kết của giáo trình cạnh nhau, rồi các mục con nói ngắn gọn về từng cách.</p>
-        <div class="tbl-wrap" tabindex="0" role="region" aria-label="So sánh bốn cách gắn kết lưu trữ">
-          <table class="tbl">
-            <thead><tr><th scope="col">Cách gắn</th><th scope="col">Đi qua</th><th scope="col">Máy khách thấy gì</th><th scope="col">Trong nhà An</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Gắn với máy</th><td>Cổng I/O cục bộ: SATA, USB, Thunderbolt, FC</td><td>Các khối logic</td><td>SSD trong laptop, ổ gắn ngoài</td></tr>
-              <tr><th scope="row">NAS</th><td>Mạng LAN dùng chung, RPC trên TCP/IP</td><td>Một hệ thống tệp (NFS, CIFS) hoặc khối (iSCSI)</td><td>Hộp NAS bốn ổ</td></tr>
-              <tr><th scope="row">Đám mây</th><td>Internet hoặc WAN</td><td>Một API</td><td>Bản sao ảnh trên mây</td></tr>
-              <tr><th scope="row">SAN</th><td>Mạng riêng cho lưu trữ</td><td>Các khối logic, như ổ gắn trực tiếp</td><td>Không có; dùng ở trung tâm dữ liệu</td></tr>
-            </tbody>
-          </table>
-        </div>
+<p>Ta đã biết ổ chứa những khối logic, nhưng thư viện ảnh của An lại nằm ở nhiều nơi: SSD trong laptop, ổ USB, hộp NAS và dịch vụ đám mây. Cùng thao tác mở ảnh có thể gửi yêu cầu rất khác nhau ra khỏi máy. Với ổ USB, máy An hỏi lấy một khối; với thư mục chia sẻ, máy An có thể hỏi một máy khác lấy một phần tệp. Trước khi ghi nhớ các tên gọi, hãy giữ câu hỏi phân biệt: ở ranh giới kết nối, bên yêu cầu nhìn thấy khối, tệp hay một API lưu trữ?</p>
+<p>Câu hỏi ấy quyết định bên nào phải hiểu cách tổ chức dữ liệu. Nếu chỉ nhận các khối, máy An phải tự dùng hệ thống tệp để biết ảnh nằm ở đâu. Nếu nhận dịch vụ tệp, phía cung cấp lưu trữ chịu trách nhiệm tìm nội dung theo tên hoặc thẻ tệp. Đường truyền cũng quan trọng: lưu lượng có thể đi qua cổng cục bộ, mạng dữ liệu dùng chung hoặc mạng dành riêng cho lưu trữ. Ta sẽ xét từng cách rồi đặt chúng cạnh nhau sau khi đã thấy một yêu cầu đi qua chúng.</p>
 
-        <h4 id="host-attached">11.7.1 · Host-Attached Storage <span class="vi">Lưu trữ gắn với máy</span></h4>
-        <p><dfn>Lưu trữ gắn với máy</dfn> (<span class="en">host-attached storage</span>) đi qua cổng I/O cục bộ, phổ biến nhất là SATA, hoặc USB và Thunderbolt khi cần thêm ổ. Máy chủ cao cấp dùng <dfn>fibre channel</dfn> (FC), kiến trúc nối tiếp tốc độ cao qua cáp quang hay cáp đồng có chuyển mạch, cho nhiều máy và nhiều thiết bị cùng gắn vào. Lệnh I/O ở đây luôn là đọc ghi khối logic.</p>
+<h4 id="host-attached">11.7.1 · Host-Attached Storage <span class="vi">Lưu trữ gắn với máy</span></h4>
+<p>Cách gần với ổ USB của An nhất là <dfn>lưu trữ gắn với máy</dfn> (<span class="en">host-attached storage</span>): truy cập qua các cổng I/O của máy, như SATA, USB hoặc Thunderbolt. Giả sử hệ thống tệp trên laptop đã xác định phần ảnh cần đọc nằm ở khối logic 8.500 của ổ ngoài. Yêu cầu đi qua driver và bộ điều khiển tới ổ, rồi dữ liệu khối quay về RAM. Ổ không phải biết tên <code>hue.jpg</code>; việc đổi tên ảnh thành địa chỉ khối thuộc phần mềm trên máy An.</p>
+<p>Các máy chủ cần nhiều ổ hoặc chia sẻ thiết bị có thể dùng kết nối phức tạp hơn như fibre channel (FC), kiến trúc nối tiếp tốc độ cao qua cáp quang hoặc cáp đồng có chuyển mạch. Không nên dùng riêng hình ảnh “một ổ cắm sát laptop” để định nghĩa cách gắn này. Điều cốt lõi là lệnh truyền hướng tới một đơn vị lưu trữ được nhận diện và yêu cầu đọc hoặc ghi khối logic. Cùng một hộp nhiều ổ có thể được trình ra thành nhiều đơn vị mà hệ điều hành sử dụng như các thiết bị riêng.</p>
 
-        <h4 id="nas">11.7.2 · Network-Attached Storage <span class="vi">Lưu trữ gắn qua mạng</span></h4>
-        <p><dfn>Lưu trữ gắn qua mạng</dfn> (<span class="en">network-attached storage, NAS</span>) cung cấp lưu trữ qua mạng LAN bằng giao thức gọi thủ tục từ xa như NFS trên UNIX, Linux và CIFS trên Windows, có cơ chế khóa để nhiều máy dùng chung tệp. Tiện lợi nhưng thường chậm hơn ổ gắn trực tiếp. Giao thức <dfn>iSCSI</dfn> chở lệnh SCSI qua mạng IP và gửi <em>khối</em> thay vì tệp, để máy khách tự tạo hệ thống tệp như với một ổ ở xa. Giao thức CIFS ngày nay là các phiên bản mới của SMB.</p>
+<h4 id="nas">11.7.2 · Network-Attached Storage <span class="vi">Lưu trữ gắn qua mạng</span></h4>
+<p>Bình cũng muốn xem kho ảnh, nhưng không thể cùng cắm độc quyền một ổ USB vào hai laptop. <dfn>Lưu trữ gắn qua mạng</dfn> (<span class="en">network-attached storage, NAS</span>) cho nhiều máy dùng dịch vụ lưu trữ qua mạng. Với NFS hoặc CIFS trong giáo trình, hộp NAS giữ hệ thống tệp và cung cấp các thao tác tệp. Khi An mở ảnh rồi đọc 4 KiB ở một độ lệch, máy khách gửi yêu cầu tệp tới NAS; NAS mới tìm các khối tương ứng trên những ổ của nó. Máy An không phải tự giải mã hệ thống tệp nằm trong hộp.</p>
+<p>Các yêu cầu đó đi qua cơ chế gọi thủ tục từ xa trên mạng IP, thường chung LAN với lưu lượng thông thường. NFS và CIFS còn có cơ chế khóa để các máy phối hợp khi dùng chung tệp. Lợi ích là An và Bình cùng truy cập một kho theo cách đặt tên quen thuộc; cái giá là thêm truyền mạng, xử lý giao thức và tình huống mất liên lạc. Vì thế hiệu năng không chỉ do tốc độ các ổ trong NAS quyết định: một đường mạng đang bận cũng có thể làm lần mở ảnh chậm.</p>
+<p>Giáo trình bàn thêm iSCSI ở cùng mục, nhưng giao diện của nó khác dịch vụ tệp vừa xét. iSCSI chở lệnh SCSI qua mạng IP và chuyển các khối logic; máy khách tự dùng các khối trực tiếp hoặc tạo hệ thống tệp trên chúng. Ví dụ An nhận một đơn vị gồm một triệu khối thì phía An vẫn phải biết khối nào thuộc ảnh nào. NFS/CIFS và iSCSI có thể cùng dùng mạng IP mà phân công việc tìm dữ liệu khác nhau; chỉ biết “ổ nằm qua mạng” chưa đủ kết luận bên nào quản lý hệ thống tệp.</p>
 
-        <h4 id="cloud">11.7.3 · Cloud Storage <span class="vi">Lưu trữ đám mây</span></h4>
-        <p><dfn>Lưu trữ đám mây</dfn> (<span class="en">cloud storage</span>) đi qua Internet tới trung tâm dữ liệu của nhà cung cấp, và được truy cập qua API như Amazon S3 hay ứng dụng của Dropbox, OneDrive, iCloud, thay vì như một hệ thống tệp. Lý do là WAN có độ trễ cao và hay mất kết nối: giao thức NAS có thể làm hệ thống treo khi mạng đứt, còn ứng dụng dùng API chỉ tạm dừng rồi tiếp tục.</p>
+<h4 id="cloud">11.7.3 · Cloud Storage <span class="vi">Lưu trữ đám mây</span></h4>
+<p>Khi An muốn lấy ảnh ngoài mạng ở nhà, một dịch vụ ở trung tâm dữ liệu qua Internet đưa việc chia sẻ đi xa hơn. <dfn>Lưu trữ đám mây</dfn> (<span class="en">cloud storage</span>) trong mô hình giáo trình thường được ứng dụng truy cập qua API, như Amazon S3 hoặc các ứng dụng đồng bộ Dropbox, OneDrive, iCloud. Ứng dụng có thể yêu cầu lấy đối tượng ảnh bằng một mã, giữ một bản cục bộ rồi tải tiếp khi có kết nối. Người dùng vẫn có thể thấy biểu tượng thư mục, nhưng giao diện bên dưới không nhất thiết là giao thức tệp của NAS.</p>
+<p>WAN có độ trễ và nguy cơ mất kết nối khác mạng LAN, nên cách dùng API cho ứng dụng quyền xử lý việc chờ, thử lại và hiển thị trạng thái. Chẳng hạn tải ảnh 8 MiB bị ngắt sau một phần thì ứng dụng có thể báo đang chờ mạng thay vì buộc toàn bộ giao diện đứng yên. Đó là một khả năng thiết kế, không phải lời hứa mọi API đám mây đều không chặn hoặc tự tiếp tục được. Muốn hiểu hành vi thực tế, phải xét giao thức và ứng dụng cụ thể, bên cạnh việc dữ liệu được đặt ở xa.</p>
 
-        <h4 id="san">11.7.4 · Storage-Area Networks and Storage Arrays <span class="vi">Mạng lưu trữ và mảng lưu trữ</span></h4>
-        <p>NAS có nhược điểm: lưu lượng lưu trữ ăn vào băng thông của mạng dữ liệu chung. <dfn>Mạng lưu trữ</dfn> (<span class="en">storage-area network, SAN</span>) tách hai luồng ra bằng một mạng riêng nối máy chủ với thiết bị lưu trữ, dùng giao thức lưu trữ như FC hoặc iSCSI, như hình dưới.</p>
-        <figure class="fig">
+<h4 id="san">11.7.4 · Storage-Area Networks and Storage Arrays <span class="vi">Mạng lưu trữ và mảng lưu trữ</span></h4>
+<p>NAS dùng chung mạng dữ liệu nên các lần truyền ảnh có thể tranh băng thông với các công việc khác. Trong một trung tâm dữ liệu, nhiều máy chủ và nhiều hộp ổ còn cần kết nối linh hoạt hơn. <dfn>Mạng lưu trữ</dfn> (<span class="en">storage-area network, SAN</span>) tách lưu lượng lưu trữ sang một mạng riêng, dùng giao thức như FC hoặc iSCSI để nối máy chủ với thiết bị lưu trữ. Máy chủ nhận các đơn vị khối rồi sử dụng chúng; khác biệt với dịch vụ tệp NAS không chỉ ở việc thay loại cáp.</p><figure class="fig" id="hinh-san-1">
           <svg class="teaching-svg b5-san b5-narrow" viewBox="0 0 340 270" role="img" aria-labelledby="san-title san-desc">
             <title id="san-title">NAS dùng chung mạng LAN, SAN là mạng riêng phía sau máy chủ</title>
             <desc id="san-desc">Phía trên là mạng dữ liệu nối hai máy khách, một hộp NAS và hai máy chủ. Phía dưới, hai máy chủ nối vào một mạng SAN riêng, cùng với hai mảng lưu trữ và một thư viện băng.</desc>
@@ -420,10 +411,40 @@
             <path class="route" d="M62 220V204M170 220V204M278 220V204"/>
           </svg>
           <figcaption><b>Hai mạng, hai loại lưu lượng.</b> Hộp NAS ngồi trên chính mạng mà máy khách dùng, nên mỗi lần đọc ghi tệp chiếm băng thông của mọi người. SAN nằm phía sau máy chủ: lưu lượng lưu trữ chạy trên mạng riêng, và một máy chủ cần thêm chỗ có thể được cấp thêm dung lượng mà không đụng tới LAN.</figcaption>
-        </figure>
-        <p>Sức mạnh của SAN là sự linh hoạt: nhiều máy chủ và nhiều mảng lưu trữ gắn chung, dung lượng được cấp động, và bộ chuyển mạch SAN quyết định máy nào được truy cập thiết bị nào. Thiết bị ở đầu kia thường là một <dfn>mảng lưu trữ</dfn> (<span class="en">storage array</span>): một hộp chuyên dụng chứa nhiều ổ cùng bộ điều khiển có CPU, bộ nhớ và phần mềm riêng, cung cấp RAID, ảnh chụp nhanh, sao chép, nén, mã hóa, và có thể dùng SSD làm cache cho HDD.</p>
+        </figure><p>Giả sử máy chủ của nhóm cần thêm chỗ cho ảnh: quản trị có thể cấp thêm một đơn vị lưu trữ từ mảng qua SAN, và cấu hình bộ chuyển mạch để đúng máy được truy cập. Máy chủ sau đó tổ chức các khối thành hệ thống tệp hoặc dùng chúng trực tiếp. Nhiều máy chủ có thể cùng nối tới một mảng, nhưng quyền nối được chưa tự bảo đảm rằng chúng có thể cùng sửa một hệ thống tệp thông thường; phối hợp chia sẻ là công việc bổ sung. Tính linh hoạt nằm ở việc phân phối kết nối và dung lượng theo nhu cầu.</p>
+<p>Thiết bị ở đầu kia thường là một <dfn>mảng lưu trữ</dfn> (<span class="en">storage array</span>): hộp nhiều ổ cùng bộ điều khiển có CPU, bộ nhớ và phần mềm riêng. Mảng có thể cung cấp RAID, snapshot, replication, nén, loại dữ liệu trùng và mã hóa; cũng có cấu hình tập hợp ổ không có bảo vệ RAID. Một mảng có thể dùng toàn SSD, toàn HDD hoặc phối hợp SSD làm cache cho HDD. Cần tách ba lựa chọn: dùng phương tiện nào, trình giao diện nào cho máy chủ và bảo vệ dữ liệu bằng cách nào; chúng không phải một quyết định duy nhất.</p>
+<figure class="fig" id="hinh-nas-san">
+<svg class="teaching-svg wide" viewBox="0 0 720 320" role="img" aria-labelledby="nas-san-title nas-san-desc">
+<title id="nas-san-title">Cùng đọc ảnh: vị trí hệ thống tệp khác nhau</title><desc id="nas-san-desc">Hàng NAS: máy khách gửi yêu cầu đọc tệp qua mạng, hệ thống tệp trên NAS đổi nó thành đọc khối. Hàng SAN: hệ thống tệp trên máy chủ đổi đọc ảnh thành đọc khối trước khi gửi qua mạng lưu trữ. Mỗi hàng có dòng dữ liệu khối quay về.</desc>
+<defs><marker id="nas-san-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>
+<text x="18" y="24" class="label">NAS · dịch vụ tệp</text>
+<rect x="18" y="50" width="180" height="60" rx="6" class="nd-soft"/><text x="108" y="75" text-anchor="middle">Máy An</text><text x="108" y="96" text-anchor="middle" class="annotation">đọc ảnh, độ lệch 0</text>
+<path d="M198 76H400" class="ln-acc" marker-end="url(#nas-san-arrow)"/><text x="300" y="63" text-anchor="middle" class="annotation">yêu cầu tệp qua mạng</text>
+<rect x="402" y="50" width="190" height="60" rx="6" class="nd-acc"/><text x="497" y="75" text-anchor="middle">Hệ thống tệp trên NAS</text><text x="497" y="96" text-anchor="middle" class="annotation">tệp → khối 8.500</text>
+<path d="M592 76H632" class="ln-acc" marker-end="url(#nas-san-arrow)"/>
+<path d="M634 61V104C634 118 700 118 700 104V61M634 61C634 47 700 47 700 61C700 75 634 75 634 61" class="b5-storage"/>
+<path d="M665 122V142H108V116" class="ln-ok" marker-end="url(#nas-san-arrow)"/><text x="330" y="137" class="annotation">dữ liệu quay về máy khách</text>
+<text x="18" y="190" class="label">SAN · dịch vụ khối</text>
+<rect x="18" y="210" width="240" height="60" rx="6" class="nd-acc"/><text x="138" y="235" text-anchor="middle">Hệ thống tệp trên máy chủ</text><text x="138" y="256" text-anchor="middle" class="annotation">ảnh → khối 8.500</text>
+<path d="M258 236H632" class="ln-acc" marker-end="url(#nas-san-arrow)"/><text x="440" y="223" text-anchor="middle" class="annotation">đọc khối 8.500 qua mạng lưu trữ</text>
+<path d="M634 221V264C634 278 700 278 700 264V221M634 221C634 207 700 207 700 221C700 235 634 235 634 221" class="b5-storage"/>
+<path d="M665 282V302H138V276" class="ln-ok" marker-end="url(#nas-san-arrow)"/><text x="335" y="297" class="annotation">dữ liệu khối quay về máy chủ</text>
+</svg>
+<figcaption><b>Hãy tìm nơi đổi tệp thành khối.</b> Hàng trên đổi ở NAS, sau khi yêu cầu tệp đi qua mạng; hàng dưới đổi ở máy chủ, trước khi yêu cầu khối đi qua SAN. Số 8.500 chỉ là ví dụ độc lập ở mỗi hàng, không nói hai hệ thống cùng dùng một địa chỉ vật lý.</figcaption>
+</figure>
+<p>Hai hàng trong hình giúp đọc bảng so sánh bên dưới. “Ở xa” chỉ nói vị trí, còn “tệp hay khối” nói phần việc được giao cho bên nào; “mạng dùng chung hay mạng riêng” lại nói cách phân phối đường truyền. Vì vậy một mảng có thể hỗ trợ nhiều cổng và nhiều giao diện, còn máy chủ dùng SAN vẫn có thể cung cấp dịch vụ tệp cho các laptop phía trước nó. Cách ghép tầng ấy giải thích vì sao các tên NAS, SAN, mảng lưu trữ và RAID thường xuất hiện cùng nhau mà không đồng nghĩa.</p><div class="tbl-wrap" tabindex="0" role="region" aria-label="So sánh bốn cách gắn kết lưu trữ">
+          <table class="tbl">
+            <thead><tr><th scope="col">Cách gắn</th><th scope="col">Đi qua</th><th scope="col">Máy khách thấy gì</th><th scope="col">Trong nhà An</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Gắn với máy</th><td>Cổng I/O cục bộ: SATA, USB, Thunderbolt, FC</td><td>Các khối logic</td><td>SSD trong laptop, ổ gắn ngoài</td></tr>
+              <tr><th scope="row">NAS</th><td>Mạng LAN dùng chung, RPC trên TCP/IP</td><td>Tệp qua NFS/CIFS; iSCSI là biến thể truyền khối được sách bàn cùng mục</td><td>Hộp NAS bốn ổ</td></tr>
+              <tr><th scope="row">Đám mây</th><td>Internet hoặc WAN</td><td>Một API</td><td>Bản sao ảnh trên mây</td></tr>
+              <tr><th scope="row">SAN</th><td>Mạng riêng cho lưu trữ</td><td>Các khối logic, như ổ gắn trực tiếp</td><td>Không có; dùng ở trung tâm dữ liệu</td></tr>
+            </tbody>
+          </table>
+        </div>
 
-        <h3 id="raid">11.8 · RAID Structure <span class="vi">Cấu trúc RAID</span></h3>
+<h3 id="raid">11.8 · RAID Structure <span class="vi">Cấu trúc RAID</span></h3>
         <p>Hộp NAS của An có bốn ổ. Nên ghép chúng thành một khối lớn cho nhanh, hay chép dữ liệu lên nhiều ổ cho an toàn? Nhiều ổ mở ra hai cơ hội: chạy song song để đọc ghi nhanh hơn, và lưu thông tin thừa để một ổ hỏng không làm mất dữ liệu. Các kỹ thuật nhắm tới hai mục tiêu đó gọi chung là <dfn>RAID</dfn> (<span class="en">redundant arrays of independent disks</span>). Chữ I từng là <em>inexpensive</em>, vì RAID ra đời để thay ổ lớn đắt bằng nhiều ổ nhỏ rẻ; ngày nay RAID được dùng vì độ tin cậy và tốc độ nên I đọc là <em>independent</em>.</p>
 
         <h4 id="do-tin-cay">11.8.1 · Improvement of Reliability via Redundancy <span class="vi">Tăng độ tin cậy nhờ dư thừa</span></h4>
@@ -435,8 +456,7 @@
         <p>Phản chiếu cũng đọc nhanh hơn: mỗi yêu cầu đọc gửi được tới ổ nào cũng được, nên số lần đọc mỗi giây tăng gấp đôi. Muốn tăng tốc độ của từng lần truyền, ta <dfn>chia dải dữ liệu</dfn> (<span class="en">data striping</span>) qua nhiều ổ. Chia dải mức bit ghi bit thứ <var>i</var> của mỗi byte lên ổ thứ <var>i</var>, nhưng kiểu duy nhất còn phổ biến là <dfn>chia dải mức khối</dfn> (<span class="en">block-level striping</span>): với <var>n</var> ổ, khối <var>i</var> của tệp nằm trên ổ (<var>i</var> mod <var>n</var>) + 1. Chia dải vừa cân bằng tải khi có nhiều truy cập nhỏ, vừa giảm thời gian đáp ứng của truy cập lớn, vì một tệp ảnh lớn được đọc từ nhiều ổ cùng lúc.</p>
 
         <h4 id="muc-raid">11.8.3 · RAID Levels <span class="vi">Các mức RAID</span></h4>
-        <p>Phản chiếu tin cậy nhưng tốn gấp đôi ổ; chia dải nhanh nhưng không tăng độ tin cậy. Kết hợp chia dải với bit chẵn lẻ ở mục 11.4 cho những điểm cân bằng rẻ hơn, được phân loại thành các <dfn>mức RAID</dfn> (<span class="en">RAID levels</span>). Hình dưới vẽ năm mức phổ biến, mỗi mức chứa cùng lượng dữ liệu bằng bốn ổ.</p>
-        <figure class="fig">
+<p>Phản chiếu giúp giữ một bản khi một ổ hỏng, còn chia dải cho nhiều ổ cùng làm việc. Ghép hai ý tưởng ấy bằng nhiều cách tạo ra các <dfn>mức RAID</dfn> (<span class="en">RAID levels</span>). Trước hết hãy nhìn hai đầu đơn giản: RAID 0 chia dải khối mà không thêm dữ liệu dự phòng; RAID 1 giữ bản phản chiếu. Nếu bốn ổ đều chứa dữ liệu gốc thì dùng được nhiều chỗ nhưng một ổ mất có thể phá tệp. Nếu thêm bản sao cho từng ổ thì tăng bảo vệ, đồng thời cần gấp đôi số ổ.</p><figure class="fig" id="hinh-muc-raid-1">
           <div class="b5-levels">
             <div class="b5-level"><b>RAID 0</b><small>chia dải, không dư thừa</small>
               <div class="b5-disks" style="--n:4"><span>A1<br>A5</span><span>A2<br>A6</span><span>A3<br>A7</span><span>A4<br>A8</span></div></div>
@@ -450,13 +470,12 @@
               <div class="b5-disks" style="--n:6"><span>A1</span><span>A2</span><span>A3</span><span>A4</span><span class="p">P1</span><span class="q">Q1</span></div></div>
           </div>
           <figcaption><b>Đọc hình theo cột.</b> Mỗi cột là một ổ, mỗi hàng là một stripe. Ô viền đậm là bản sao, P là khối chẵn lẻ, Q là khối mã sửa lỗi thứ hai. Đếm số cột không chứa dữ liệu gốc để thấy chi phí: RAID 1 thêm bốn ổ, RAID 4 và 5 thêm một, RAID 6 thêm hai.</figcaption>
-        </figure>
-        <p><dfn>RAID 0</dfn> là chia dải mức khối không dư thừa, <dfn>RAID 1</dfn> là phản chiếu. Các mức còn lại tìm điểm cân bằng giữa hai thái cực đó bằng khối chẵn lẻ.</p>
-        <p><dfn>RAID 4</dfn> chia dải khối qua <var>N</var> ổ dữ liệu và lưu khối chẵn lẻ của mỗi hàng trên ổ thứ <var>N</var> + 1. Ở mục 11.4, một bit chẵn lẻ chỉ đủ phát hiện lỗi; ở đây nó đủ để sửa, vì bộ điều khiển ổ tự biết sector nào đọc hỏng nhờ ECC của sector. Đã biết <em>vị trí</em> lỗi thì chỉ cần tìm <em>giá trị</em>: khối mất bằng XOR của mọi khối còn lại trong hàng, kể cả khối chẵn lẻ. Đọc một khối chỉ đụng tới một ổ, và đọc ghi khối lớn rất nhanh vì mọi ổ cùng chạy. Nhưng một lần <em>ghi nhỏ</em> phải đọc dữ liệu cũ và chẵn lẻ cũ, tính P mới = P cũ ⊕ dữ liệu cũ ⊕ dữ liệu mới, rồi ghi cả hai. Chu trình <dfn>đọc–sửa–ghi</dfn> (<span class="en">read-modify-write cycle</span>) này tốn bốn lần truy cập ổ. So với RAID 1, RAID 4 tốn ít ổ hơn nhiều và đọc ghi một loạt khối nhanh gấp <var>N</var> lần; chi phí tính chẵn lẻ thì nhỏ với CPU hiện đại, và bộ điều khiển phần cứng có cache NVRAM còn gom đủ cả stripe để tránh đọc–sửa–ghi.</p>
-        <p><dfn>RAID 5</dfn> (<span class="en">block-interleaved distributed parity</span>) khác RAID 4 ở một điểm: khối chẵn lẻ được trải qua cả <var>N</var> + 1 ổ. Với năm ổ, chẵn lẻ của hàng <var>n</var> nằm trên ổ (<var>n</var> mod 5) + 1, không bao giờ cùng ổ với dữ liệu nó bảo vệ. Nhờ vậy không có một ổ chẵn lẻ duy nhất bị quá tải như RAID 4, và RAID 5 là mức dùng chẵn lẻ phổ biến nhất. <dfn>RAID 6</dfn>, hay sơ đồ <span class="en">P + Q</span>, lưu thêm một khối Q tính bằng mã sửa lỗi trên trường Galois (không dùng XOR được vì sẽ trùng P), nên chịu được <em>hai</em> ổ hỏng. Mảng hàng trăm ổ còn dùng RAID 6 nhiều chiều, áp dụng RAID 6 theo cả hàng lẫn cột.</p>
-        <div class="box idea"><div class="box-h">Lưu ý về tên gọi</div><p>Giáo trình ấn bản 10 gọi RAID 4 là <span lang="en">memory-style error-correcting-code organization</span>. Trong bài báo gốc về RAID và ấn bản 9, tên đó thuộc về RAID 2, mức dùng mã Hamming, còn RAID 4 là <span lang="en">block-interleaved parity</span>. Khi làm bài, hãy mô tả RAID 4 theo cơ chế: chia dải mức khối với một ổ chẵn lẻ riêng.</p></div>
-        <p>Hai cách kết hợp RAID 0 với RAID 1 dùng khi cần cả hiệu năng lẫn độ tin cậy, đổi lại tốn gấp đôi ổ. <dfn>RAID 0 + 1</dfn> chia dải một bộ ổ rồi phản chiếu cả dải; <dfn>RAID 1 + 0</dfn> phản chiếu từng cặp rồi chia dải qua các cặp. Khác biệt lộ ra khi một ổ hỏng, như hình dưới.</p>
-        <figure class="fig">
+        </figure><p>Muốn ít tốn ổ hơn phản chiếu, ta giữ thông tin đủ để dựng lại một phần bị mất. RAID 4 chia dải qua <code>N</code> ổ dữ liệu và dành ổ thứ <code>N+1</code> cho các khối parity. Giả sử một hàng có <code>A=0110</code>, <code>B=1011</code>, <code>C=0011</code>; XOR ba khối cho <code>P=1110</code>. Nếu bộ điều khiển đã xác định ổ chứa B hỏng, ta lấy <code>A ⊕ C ⊕ P = 1011</code> để dựng lại B. Biết vị trí hỏng là điều quan trọng: parity một mình không chỉ ra một khối bất kỳ đã âm thầm sai.</p>
+<p>Khó khăn mới xuất hiện khi An sửa riêng A thành <code>0100</code>. Nếu chỉ ghi A mới mà giữ P cũ, hàng dữ liệu không còn khớp với thông tin phục hồi. Một cách tính P mới là đọc cả B và C rồi XOR với A mới. Một cách khác dùng P cũ: trong <code>P cũ = A cũ ⊕ B ⊕ C</code>, XOR thêm A cũ sẽ khử chính phần đó, vì một giá trị XOR với nó bằng 0. Sau khi khử, ta chỉ còn ảnh hưởng của B và C, rồi thêm A mới vào.</p>
+<p>Cách thứ hai cho công thức <code>P mới = P cũ ⊕ A cũ ⊕ A mới</code>. Thay số được <code>1110 ⊕ 0110 ⊕ 0100 = 1100</code>; không cần đọc B hay C. Nếu A và P chưa cache, bộ điều khiển phải đọc A cũ, đọc P cũ, ghi A mới và ghi P mới: bốn truy cập ổ cho một lần ghi khối dữ liệu. Đó là <dfn>chu trình đọc–sửa–ghi</dfn> (<span class="en">read-modify-write cycle</span>). Phép tính diễn ra giữa hai lượt đọc và hai lượt ghi, không được tính là một I/O thiết bị riêng.</p>
+<p>RAID 4 còn có điểm nghẽn: hai lần ghi vào hai hàng khác nhau đều phải cập nhật ổ parity riêng. RAID 5, hay <span class="en">block-interleaved distributed parity</span>, trải các khối parity qua các ổ để tránh dồn việc vào một ổ duy nhất. Trong ví dụ năm ổ của sách, parity hàng <code>n</code> nằm trên ổ <code>(n mod 5)+1</code>. Parity và các khối dữ liệu của cùng hàng phải ở các ổ khác nhau, để một ổ hỏng chỉ làm mất một phần cần phục hồi. Cách trải parity đổi nơi chịu tải; một lần ghi nhỏ vẫn phải giữ hàng nhất quán.</p>
+<p>Nếu hai ổ cùng mất, một khối parity không còn đủ để suy ra hai giá trị chưa biết. RAID 6, hay sơ đồ P+Q, thêm thông tin dư thừa thứ hai. Không thể chỉ chép P thành Q, vì hai bản cùng một phương trình không tạo thêm khả năng giải. Giáo trình dùng mã trên trường Galois để tính Q độc lập, nhờ đó chịu được hai ổ hỏng. Với cùng <code>n</code> ổ dung lượng <code>C</code>, RAID 5 dành tương đương một ổ cho dự phòng, còn RAID 6 dành hai ổ, nên dung lượng hữu ích giảm thêm một ổ.</p><details class="deep"><summary>Đọc thêm · triển khai parity và mở rộng RAID trong giáo trình</summary><div class="deep-body"><p>RAID 4 cần ít ổ dự phòng hơn RAID 1 và cho truyền một dải lớn qua nhiều ổ song song. Với các yêu cầu nhỏ độc lập, chi phí tính và ghi parity lại quan trọng. Bộ điều khiển phần cứng có thể tính parity riêng và giữ các lần ghi trong cache NVRAM, gom đủ một stripe để tính P từ toàn bộ dữ liệu mới rồi ghi đồng thời. Cách ấy tránh các lượt đọc cũ của read-modify-write trong trường hợp ghi đủ stripe. WAFL dùng RAID 4 và có thể thêm ổ được khởi tạo bằng 0 mà không đổi parity của các hàng cũ.</p>
+<p>Mảng lớn có thể dùng RAID 6 nhiều chiều, bố trí các ổ theo hàng và cột rồi áp dụng bảo vệ theo cả hai chiều. Đây là phần mở rộng để có thêm cách phục hồi khi nhiều phần hỏng, không có nghĩa mọi tổ hợp lỗi đều được xử lý. Ấn bản 10 còn có cách gọi RAID 4 dễ gây nhầm với tên của RAID 2 trong tài liệu RAID trước đó. Trong bài này hãy nhận diện RAID 4 bằng cơ chế cụ thể: chia dải mức khối và một ổ parity riêng; hình và phép tính đều dùng cơ chế ấy.</p></div></details><p>Một hướng khác kết hợp chia dải và phản chiếu, không dùng parity. RAID 0+1 chia dải một nhóm ổ rồi phản chiếu cả nhóm; RAID 1+0 phản chiếu từng cặp trước rồi chia dải qua các cặp. Cả hai dùng khoảng một nửa dung lượng cho bản sao, nhưng phạm vi bị coi là hỏng khác nhau. Với bốn ổ, một ổ hỏng trong RAID 0+1 làm mất cả một nhánh dải; ở RAID 1+0, cặp chứa ổ đó vẫn phục vụ bằng ổ còn lại. Hình tiếp theo giúp xét ổ thứ hai nào có thể tiếp tục hỏng.</p><figure class="fig" id="hinh-muc-raid-2">
           <div class="b5-mirror-compare">
             <div><b>RAID 0 + 1</b><small>chia dải rồi phản chiếu</small>
               <div class="b5-row lost"><span class="x">✕</span><span>ổ</span><span>ổ</span><span>ổ</span><em>dải 1: hỏng cả dải</em></div>
@@ -466,9 +485,7 @@
               <div class="b5-row"><span>ổ</span><span>ổ</span><span>ổ</span><span>ổ</span><em>bản phản chiếu của nó</em></div></div>
           </div>
           <figcaption><b>Cùng một ổ hỏng, hậu quả khác nhau.</b> Ở RAID 0 + 1, cả dải chứa ổ hỏng không dùng được, và thêm một ổ bất kỳ của dải kia hỏng là mất dữ liệu. Ở RAID 1 + 0, chỉ một ổ không dùng được; hệ thống chỉ mất dữ liệu nếu đúng ổ cặp với nó cũng hỏng.</figcaption>
-        </figure>
-        <p>Bảng dưới gom các mức theo những câu hỏi hay gặp khi làm bài: với <var>n</var> ổ dung lượng <var>C</var>, dùng được bao nhiêu, chịu được mấy ổ hỏng, và một lần ghi nhỏ tốn bao nhiêu lần truy cập.</p>
-        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Tóm tắt các mức RAID">
+        </figure><p>Bảng dưới gom các kết quả theo dung lượng, khả năng chịu lỗi và giá một lần ghi nhỏ. Khi đọc cột chịu lỗi, cần để ý điều kiện “mỗi cặp”: hai ổ hỏng ở hai cặp phản chiếu khác nhau không giống hai ổ hỏng trong cùng một cặp. Khi đọc cột ghi nhỏ, giả định các khối cũ cần cho phép tính chưa có trong cache và bộ điều khiển dùng read-modify-write. Với ghi đủ stripe hoặc có cache phù hợp, số I/O có thể khác; các con số là chi phí của tình huống đã chỉ rõ.</p><div class="tbl-wrap" tabindex="0" role="region" aria-label="Tóm tắt các mức RAID">
           <table class="tbl">
             <thead><tr><th scope="col">Mức</th><th scope="col">Dung lượng dùng được</th><th scope="col">Chịu được</th><th scope="col">Ghi nhỏ một khối</th><th scope="col">Hợp với</th></tr></thead>
             <tbody>
@@ -481,27 +498,22 @@
             </tbody>
           </table>
         </div>
-        <p>Đọc theo cột thứ hai và thứ ba, mỗi ổ dư thừa mua được khả năng chịu thêm một ổ hỏng; cột thứ tư cho biết cái giá khi ghi. Để thấy phép XOR làm việc, hãy chạy mô phỏng dưới đây. Mỗi khối chỉ có 4 bit cho dễ tính tay; khối 4 KiB thật cũng tính hệt vậy cho từng bit.</p>
-        <div class="box predict"><div class="box-h">Đoán trước</div><p>Hàng 0 có A = 0110, C = 0011 và P = 1110. Ổ chứa B hỏng: B bằng bao nhiêu? Ở tình huống thứ hai, An sửa hai khối ở hai hàng khác nhau. Với RAID 4 và RAID 5, ổ nào phải làm nhiều nhất, và hai lần ghi có chạy song song được không?</p></div>
-        <div id="mo-phong-raid" data-io-lab="raid">
-          <noscript><p>Bật JavaScript để chạy mô phỏng. Đáp án nhanh: B = 0110 ⊕ 0011 ⊕ 1110 = 1011. Ở RAID 4, ổ chẵn lẻ tham gia cả hai lần ghi nhỏ nên chúng phải chờ nhau; ở RAID 5, hai khối chẵn lẻ nằm trên hai ổ khác nhau.</p></noscript>
-        </div>
-        <p>RAID có thể được cài ở nhiều tầng: phần mềm quản lý tập đĩa trong kernel, phần cứng của HBA, phần cứng của mảng lưu trữ, hoặc thiết bị ảo hóa trên đường kết nối SAN. Ở mỗi tầng còn có thể có <dfn>ảnh chụp nhanh</dfn> (<span class="en">snapshot</span>), tức góc nhìn của hệ thống tệp trước lần cập nhật cuối, và <dfn>sao chép sang nơi khác</dfn> (<span class="en">replication</span>), đồng bộ hoặc không đồng bộ, để phòng thảm họa. Hầu hết cài đặt RAID còn có <dfn>ổ dự phòng nóng</dfn> (<span class="en">hot spare</span>), sẵn sàng tự thay vào khi có ổ hỏng để dựng lại ngay.</p>
+<div class="box predict"><div class="box-h">Đoán trước</div><p>Hàng 0 có A=0110, B=1011, C=0011, P=1110. Trong “Một lần ghi: đổi A”, A mới là 0100: P mới bằng bao nhiêu, và ở bước nào tổng truy cập ổ đạt 4? Trong “Ổ D1 hỏng”, hãy tự dựng lại B. Cuối cùng chọn “Hai lần ghi nhỏ”: RAID 4 và RAID 5 có cùng một ổ parity phải tham gia cả hai hàng không?</p></div>
+<div id="mo-phong-raid" data-io-lab="raid"><p class="muted">Bật JavaScript để chạy mô phỏng RAID từng bước.</p></div><p>Hãy chạy một lần ghi trước khi chuyển sang hai lần ghi. Sau bước ghi A mới, mô phỏng vẫn giữ P cũ cho tới bước ghi parity, để không làm hai cập nhật trông như tự xảy ra cùng lúc. Đây là quá trình bình thường chưa có sự cố; mất điện giữa các bước còn cần biện pháp bảo vệ được nhắc ở phần độ tin cậy. Nhánh hai lần ghi thực hiện lần lượt để dễ đếm, rồi chỉ ra các ổ trùng nhau nhằm giải thích khi nào có cơ hội chạy song song.</p>
+<p>RAID có thể được cài trong phần mềm quản lý volume của kernel, HBA, bộ điều khiển mảng hoặc thiết bị ảo hóa trên SAN. Ở từng tầng còn có thể cung cấp <dfn>ảnh chụp nhanh</dfn> (<span class="en">snapshot</span>) giữ cách nhìn một thời điểm và <dfn>sao chép sang nơi khác</dfn> (<span class="en">replication</span>) đồng bộ hoặc không đồng bộ. <dfn>Ổ dự phòng nóng</dfn> (<span class="en">hot spare</span>) sẵn sàng thay vào để bắt đầu dựng lại khi có ổ hỏng. Những tính năng ấy giải quyết các nhu cầu khác nhau; chỉ biết một hộp dùng RAID chưa đủ biết nó giữ lịch sử hoặc bản sao ở nơi khác hay không.</p>
 
-        <h4 id="chon-raid">11.8.4 · Selecting a RAID Level <span class="vi">Chọn mức RAID</span></h4>
-        <p>Một tiêu chí quan trọng là <em>hiệu năng dựng lại</em>: RAID 1 chỉ cần chép từ ổ kia, còn các mức khác phải đọc mọi ổ còn lại, và dựng lại RAID 5 nhiều ổ lớn có thể mất hàng giờ. Từ đó có các khuyến nghị: RAID 0 cho dữ liệu nạp lại được như tính toán khoa học; RAID 1 cho dữ liệu cần tin cậy và phục hồi nhanh; RAID 0 + 1 và 1 + 0 cho cơ sở dữ liệu nhỏ cần cả nhanh lẫn bền; RAID 5 cho lượng dữ liệu vừa phải; RAID 6 và RAID 6 nhiều chiều là định dạng phổ biến nhất trong mảng lưu trữ. Với hộp NAS bốn ổ 8 TB của An, RAID 5 cho 24 TB và chịu một ổ hỏng, còn RAID 6 hay RAID 1 + 0 cho 16 TB; RAID 6 chịu được bất kỳ hai ổ hỏng, RAID 1 + 0 chỉ khi hai ổ thuộc hai cặp khác nhau.</p>
-        <div class="box idea"><div class="box-h">Bối cảnh 2026 · dựng lại RAID 5 với ổ lớn</div><p>Với HDD 20–30 TB, dựng lại RAID 5 mất nhiều ngày chứ không phải vài giờ, và trong thời gian đó chỉ cần thêm một ổ hỏng hay một sector không đọc được là mất dữ liệu. Vì vậy với ổ dung lượng lớn, người ta thường khuyên RAID 6 thay cho RAID 5.</p></div>
-        <details class="deep"><summary><span class="q">Đọc thêm · mảng InServ: RAID theo mẩu nhỏ và cấp phát dần</span></summary><div class="deep-body">
-          <p>Mảng InServ của HP 3Par chia mỗi ổ thành các mẩu 256 MB và áp dụng RAID ở mức mẩu, nên một ổ có thể cùng lúc thuộc nhiều mức RAID. Nó còn cho phép cấp cho máy chủ một dung lượng logic lớn nhưng chỉ chiếm ổ thật khi dữ liệu thật sự được ghi, kỹ thuật ngày nay gọi là cấp phát mỏng (<span lang="en">thin provisioning</span>), giúp hoãn việc mua ổ tới khi cần.</p>
-        </div></details>
+<h4 id="chon-raid">11.8.4 · Selecting a RAID Level <span class="vi">Chọn mức RAID</span></h4>
+<p>Sau khi biết dung lượng và số lỗi chịu được, An còn cần hỏi hộp NAS hoạt động ra sao trong lúc dựng lại. RAID 1 chủ yếu chép từ bản phản chiếu, còn RAID dùng parity phải đọc các phần còn lại để suy ra phần mất. Thời gian dựng lại dài khiến hệ thống phải phục vụ người dùng đồng thời với công việc khôi phục; thêm một lỗi trong khoảng ấy có thể vượt khả năng bảo vệ. Vì vậy chọn mức RAID phải xét tải đọc/ghi, chi phí ghi nhỏ, mức dư thừa và đường phục hồi, không chỉ dung lượng sau khi ghép ổ.</p>
+<p>Với bốn ổ 8 TB của An, RAID 5 cho 24 TB và chịu một ổ hỏng; RAID 6 và RAID 1+0 cho 16 TB. RAID 6 chịu bất kỳ hai ổ hỏng, còn RAID 1+0 chỉ chịu hai lỗi khi chúng nằm ở hai cặp khác nhau. Giáo trình gợi RAID 0 cho dữ liệu nạp lại được, RAID 1 khi cần phản chiếu và phục hồi nhanh, các mức kết hợp cho cả hiệu năng lẫn độ tin cậy, và RAID 6 cho mảng lớn. Đây là định hướng theo đặc tính tải, không phải một mức luôn tối ưu cho mọi hệ thống.</p><details class="deep"><summary>Đọc thêm · ước lượng thời gian dựng lại và cấp phát theo mẩu</summary><div class="deep-body"><p>Ví dụ tính thêm để hiểu thời gian: nếu cần đọc hoặc ghi lại 20 TB với tốc độ hữu ích ổn định 100 MB/s, riêng lượng truyền đã mất khoảng 200.000 giây, tức hơn 55 giờ. Tải ứng dụng, truy cập rời rạc và giới hạn bộ điều khiển còn có thể làm lâu hơn. Các số 20 TB và 100 MB/s là giả định minh họa, không phải phép đo một sản phẩm. Ý cốt lõi là lượng dữ liệu lớn có thể kéo dài khoảng hệ thống đang suy giảm; không thể lấy một thời gian cố định cho mọi lần dựng lại.</p>
+<p>Mảng InServ của HP 3Par trong sách chia ổ thành các mẩu 256 MB và áp dụng RAID ở mức mẩu. Một ổ vật lý vì thế có thể tham gia các nhóm RAID khác nhau. Mảng còn cho máy chủ thấy dung lượng logic lớn nhưng chỉ dùng chỗ vật lý khi dữ liệu được ghi, tức <dfn>cấp phát mỏng</dfn> (<span class="en">thin provisioning</span>). Cách này hoãn việc cấp tài nguyên thật tới lúc cần; nó không tạo thêm dung lượng vật lý, nên phần mềm quản lý vẫn phải theo dõi tổng nhu cầu và chỗ còn dùng được.</p></div></details>
 
-        <h4 id="mo-rong-raid">11.8.5 · Extensions <span class="vi">Mở rộng</span></h4>
+<h4 id="mo-rong-raid">11.8.5 · Extensions <span class="vi">Mở rộng</span></h4>
         <p>Ý tưởng RAID còn được áp dụng cho mảng băng từ, để khôi phục khi một cuộn băng hỏng, và cho phát dữ liệu không dây: một khối được chia nhỏ và phát kèm một đơn vị chẵn lẻ, nên bên nhận dựng lại được đơn vị bị mất.</p>
 
         <h4 id="van-de-raid">11.8.6 · Problems with RAID <span class="vi">Những giới hạn của RAID</span></h4>
         <p>RAID chỉ bảo vệ trước lỗi <em>vật lý của phương tiện lưu trữ</em>. Con trỏ sai trong cấu trúc tệp, lần ghi dở dang (<span class="en">torn writes</span>), một tiến trình ghi đè nhầm, hay lỗi của chính bộ điều khiển RAID đều có thể làm mất dữ liệu. Nếu An lỡ xóa một thư mục ảnh, RAID trung thành xóa nó trên mọi ổ. Vì vậy RAID không thay được sao lưu.</p>
         <p>Hệ thống tệp ZFS giải quyết nhóm vấn đề này bằng checksum cho mọi khối, đặt ở <em>con trỏ</em> trỏ tới khối chứ không ở chính khối: inode giữ checksum của từng khối dữ liệu, mục thư mục giữ checksum của inode. Dữ liệu hỏng thì checksum lệch ngay, và nếu có bản phản chiếu đúng, ZFS tự sửa bản hỏng; Btrfs trên Linux có tính năng tương tự. ZFS còn gỡ một hạn chế khác của RAID truyền thống là sự cứng nhắc, như hình dưới.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-van-de-raid-1">
           <div class="b5-pool-compare">
             <div><b>Truyền thống</b>
               <div class="b5-pool-row"><span class="fs">FS</span><span class="fs">FS</span><span class="fs">FS</span></div>
@@ -515,21 +527,17 @@
           <figcaption><b>Từ ô cố định sang kho chung.</b> Theo cách truyền thống, nếu một hệ thống tệp lớn hơn tập đĩa của nó còn hệ thống tệp khác gần như bỏ trống, phải dời dữ liệu hay đổi kích thước tập đĩa. ZFS gom ổ thành một pool; mỗi hệ thống tệp xin và trả khối từ pool như <code>malloc()</code> và <code>free()</code>, kèm hạn mức (<span lang="en">quota</span>) và mức đặt trước (<span lang="en">reservation</span>) đổi được bất cứ lúc nào.</figcaption>
         </figure>
 
-        <h4 id="luu-tru-doi-tuong">11.8.7 · Object Storage <span class="vi">Lưu trữ đối tượng</span></h4>
-        <p>Bản sao ảnh của An trên đám mây không nằm trong một hệ thống tệp như ta quen. <dfn>Lưu trữ đối tượng</dfn> (<span class="en">object storage</span>) bắt đầu từ một vùng chứa chung và đặt các <em>đối tượng</em> vào đó, không có cây thư mục để duyệt. Nó hướng về chương trình chứ không hướng về người, với chuỗi thao tác chỉ ba bước: tạo đối tượng và nhận mã đối tượng, truy cập qua mã, xóa qua mã. Phần mềm như HDFS hay Ceph quyết định đặt đối tượng ở đâu, thường bằng cách lưu <var>N</var> bản trên <var>N</var> máy phổ thông thay vì dùng RAID, và chạy phép tính ngay trên máy có bản sao. Bảng dưới so sánh với hệ thống tệp.</p>
-        <div class="tbl-wrap" tabindex="0" role="region" aria-label="So sánh hệ thống tệp và lưu trữ đối tượng">
+        <h4 id="luu-tru-doi-tuong">11.8.7 · Object Storage <span class="vi">Lưu trữ đối tượng</span></h4><p>Các cách gắn kết đã xét thường trình ra một ổ khối hoặc một hệ thống tệp. Kho ảnh rất lớn còn có thể dùng <dfn>lưu trữ đối tượng</dfn> (<span class="en">object storage</span>): ứng dụng lưu một đối tượng vào vùng chứa, giữ mã hoặc khóa để truy cập, rồi xóa qua giao diện tương ứng. Ví dụ thay vì hỏi khối 8.500, ứng dụng yêu cầu nội dung ảnh có khóa <code>album-2019/hue.jpg</code>. Chuỗi khóa trông giống đường dẫn chưa có nghĩa bên dưới phải là cây thư mục được mở bằng cùng các thao tác của hệ thống tệp cục bộ.</p><p>Tổ chức đối tượng giúp phần mềm phân phối dữ liệu qua nhiều máy. Giáo trình dùng các hệ phân tán như HDFS và Ceph để bàn cách đặt các bản sao trên các máy phổ thông, thêm máy để mở rộng và đưa tính toán tới gần nơi giữ dữ liệu. Giữ ba bản trên ba máy bảo vệ trước một số lỗi máy, nhưng phải có cơ chế biết bản nào còn và tạo lại bản thiếu. Cách đặt dữ liệu, số bản sao và giao diện truy cập là những lựa chọn của hệ thống, không tự suy ra chỉ từ chữ “đối tượng”.</p><div class="tbl-wrap" tabindex="0" role="region" aria-label="So sánh hệ thống tệp và lưu trữ đối tượng">
           <table class="tbl">
             <thead><tr><th scope="col"></th><th scope="col">Hệ thống tệp</th><th scope="col">Lưu trữ đối tượng</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Định danh</th><td>Tên trong cây thư mục</td><td>Mã đối tượng; không duyệt được</td></tr>
-              <tr><th scope="row">Bảo vệ dữ liệu</th><td>Thường nhờ RAID</td><td>Thường nhân bản trên nhiều máy</td></tr>
+              <tr><th scope="row">Định danh</th><td>Tên trong cây thư mục</td><td>Mã hoặc khóa đối tượng; thao tác qua API</td></tr>
+              <tr><th scope="row">Bảo vệ dữ liệu</th><td>Có thể kết hợp RAID và các lớp bảo vệ khác</td><td>Thường nhân bản trên nhiều máy</td></tr>
               <tr><th scope="row">Mở rộng</th><td>Bị giới hạn bởi mảng lưu trữ</td><td>Mở rộng ngang: thêm máy vào pool, tới hàng petabyte</td></tr>
               <tr><th scope="row">Hợp với</th><td>Truy cập ngẫu nhiên nhanh</td><td>Kho dữ liệu khối lượng lớn</td></tr>
             </tbody>
           </table>
-        </div>
-        <p>Mỗi đối tượng tự mô tả nội dung của nó, nên lưu trữ đối tượng còn gọi là <dfn>lưu trữ định địa chỉ theo nội dung</dfn> (<span class="en">content-addressable storage</span>), chứa dữ liệu phi cấu trúc. Dù hiếm trên máy đa dụng, nó đang chứa nội dung tìm kiếm của Google, tệp của Dropbox, nhạc của Spotify, ảnh của Facebook, và Amazon S3 của điện toán đám mây.</p>
-        <div class="box key"><div class="box-h">Điều cần nhớ · Chapter 11</div><ul>
+        </div><details class="deep"><summary>Đọc thêm · khóa đối tượng và định địa chỉ theo nội dung</summary><div class="deep-body"><p>Giáo trình còn dùng thuật ngữ <dfn>lưu trữ định địa chỉ theo nội dung</dfn> (<span class="en">content-addressable storage</span>) trong phần này. Khi đối chiếu một dịch vụ cụ thể, cần xem mã đối tượng được tạo thế nào. Ngoài sách, <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html">Amazon S3 mô tả object gồm key, value và metadata</a>; key là tên do phía sử dụng gán. Từ đó không thể suy rằng mọi object store đều lấy nội dung để tính địa chỉ. Cũng cần tách việc không có cây thư mục kiểu tệp truyền thống khỏi việc API có cho liệt kê các khóa hay không.</p></div></details><h3 id="tong-ket-11">11.9 · Summary <span class="vi">Tổng kết chương</span></h3><p>Từ kho ảnh của An, chương đã nối cấu tạo thiết bị với các quyết định quản lý. HDD khiến thứ tự truy cập quan trọng; NAND khiến cập nhật tại chỗ không còn đơn giản. Phát hiện lỗi, khối dự phòng và RAID xử lý những phạm vi hỏng khác nhau, còn vùng hoán đổi có mục tiêu phục vụ bộ nhớ ảo. Các cách gắn kết xác định bên nào nhìn thấy khối, tệp hoặc API. Khi ôn, hãy hỏi cơ chế đang xử lý giới hạn của tầng nào và còn để lại loại lỗi hoặc chi phí nào cho tầng khác.</p><div class="box key"><div class="box-h">Điều cần nhớ · Chapter 11</div><ul>
           <li><em>HDD</em>: đĩa, rãnh, cung, trụ. Thời gian truy cập = thời gian tìm + độ trễ quay + thời gian truyền; độ trễ quay trung bình = 30.000 / RPM ms. Phần cơ học chiếm gần hết, nên thứ tự và tính liền nhau quyết định hiệu năng.</li>
           <li><em>NVM</em>: đọc ghi theo trang, xóa theo khối, không ghi đè được, hao mòn theo chu kỳ ghi–xóa. Bộ điều khiển dùng <em>FTL</em>, thu gom rác, dự phòng dung lượng và cân bằng hao mòn; thu gom rác gây <em>khuếch đại ghi</em>, TRIM làm giảm nó.</li>
           <li>Thiết bị được trình ra như dãy khối logic đánh số bằng <em>LBA</em>; thuật toán giả định LBA gần nhau thì nằm gần nhau.</li>
@@ -550,7 +558,7 @@
 
         <h3 id="phan-cung-io">12.2 · I/O Hardware <span class="vi">Phần cứng vào/ra</span></h3>
         <p>Thiết bị thường thuộc ba nhóm: lưu trữ, truyền dẫn như card mạng, và giao tiếp người–máy như bàn phím, màn hình. Dù đa dạng, chỉ vài khái niệm là đủ để hiểu chúng được nối và điều khiển ra sao. Thiết bị giao tiếp với máy qua một <dfn>cổng</dfn> (<span class="en">port</span>). Nếu nhiều thiết bị dùng chung một bộ dây theo một giao thức quy định chặt chẽ các thông điệp, đó là một <dfn>bus</dfn>; nếu thiết bị cắm nối tiếp vào nhau rồi mới vào máy, đó là một <dfn>chuỗi nối tiếp</dfn> (<span class="en">daisy chain</span>). Hình dưới là cấu trúc bus điển hình của máy tính cá nhân.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-phan-cung-io-1">
           <svg class="teaching-svg b5-bus b5-narrow" viewBox="0 0 340 250" role="img" aria-labelledby="bus-title bus-desc">
             <title id="bus-title">Cấu trúc bus điển hình của máy tính cá nhân</title>
             <desc id="bus-desc">CPU và cache nối với bộ nhớ qua cầu và bộ điều khiển bộ nhớ. Bus PCIe nối cầu với bộ điều khiển đồ họa, bộ điều khiển SAS và giao diện bus mở rộng. Bộ điều khiển SAS nối với bốn ổ đĩa. Bus mở rộng nối với bàn phím và cổng USB.</desc>
@@ -613,7 +621,7 @@
 
         <h4 id="ngat">12.2.3 · Interrupts <span class="vi">Ngắt</span></h4>
         <p>Cơ chế để thiết bị báo cho CPU chính là <dfn>ngắt</dfn> (<span class="en">interrupt</span>) đã gặp ở Buổi 1. CPU kiểm tra một dây gọi là <dfn>đường yêu cầu ngắt</dfn> (<span class="en">interrupt-request line</span>) sau mỗi lệnh. Khi một bộ điều khiển phát tín hiệu trên dây này, CPU lưu trạng thái rồi nhảy tới <dfn>trình xử lý ngắt</dfn> (<span class="en">interrupt handler</span>); trình xử lý tìm nguyên nhân, phục vụ thiết bị, khôi phục trạng thái và trở về. Giáo trình nói bộ điều khiển <em>phát</em> (<span class="en">raise</span>) ngắt, CPU <em>bắt</em> (<span class="en">catch</span>) và <em>chuyển</em> (<span class="en">dispatch</span>) nó tới trình xử lý, và trình xử lý <em>xóa</em> (<span class="en">clear</span>) ngắt. Hình dưới tóm tắt chu trình.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-ngat-1">
           <ol class="b5-cycle">
             <li class="cpu"><b>1</b>Driver khởi động vào/ra</li>
             <li class="dev"><b>2</b>Bộ điều khiển bắt đầu làm việc với thiết bị</li>
@@ -646,7 +654,7 @@
 
         <h4 id="dma">12.2.4 · Direct Memory Access <span class="vi">Truy cập bộ nhớ trực tiếp</span></h4>
         <p>Ngắt giải phóng CPU khỏi việc <em>chờ</em>, nhưng với thiết bị truyền nhiều dữ liệu như ổ đĩa, CPU vẫn phải <em>chép</em> từng byte qua thanh ghi, cách làm gọi là <dfn>vào/ra do CPU tự chuyển</dfn> (<span class="en">programmed I/O, PIO</span>). Máy tính tránh lãng phí đó bằng một bộ xử lý chuyên dụng, <dfn>bộ điều khiển truy cập bộ nhớ trực tiếp</dfn> (<span class="en">direct-memory-access controller, DMA controller</span>). Để bắt đầu, máy ghi vào bộ nhớ một <em>khối lệnh DMA</em> gồm con trỏ nguồn, con trỏ đích và số byte; khối lệnh cũng có thể là cả một danh sách nguồn và đích không liền nhau, gọi là <dfn>gom–rải</dfn> (<span class="en">scatter–gather</span>). CPU đưa địa chỉ khối lệnh cho bộ điều khiển DMA rồi đi làm việc khác. Hình dưới là sáu bước khi driver đọc một khối từ ổ vào vùng đệm ở địa chỉ X.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-dma-1">
           <ol class="b5-dma">
             <li><b>1</b><span>Driver được yêu cầu chuyển dữ liệu từ ổ vào vùng đệm ở địa chỉ X</span></li>
             <li><b>2</b><span>Driver bảo bộ điều khiển ổ chuyển C byte vào vùng đệm ở X</span></li>
@@ -655,7 +663,7 @@
             <li class="hot"><b>5</b><span>Bộ điều khiển DMA ghi byte vào vùng đệm X, tăng địa chỉ và giảm C cho tới khi C = 0</span></li>
             <li class="irq"><b>6</b><span>Khi C = 0, bộ điều khiển DMA phát ngắt báo CPU việc truyền đã xong</span></li>
           </ol>
-          <figcaption><b>CPU chỉ xuất hiện ở hai đầu.</b> Bước 1 và 2 là driver chạy trên CPU; bước 3 tới 5 do phần cứng tự làm; bước 6 là ngắt duy nhất cho cả khối. Nếu CPU tự chép như ở Buổi 1, đọc 4 KiB tốn 4.096 ngắt; với DMA chỉ còn một.</figcaption>
+          <figcaption><b>CPU chỉ xuất hiện ở hai đầu.</b> Bước 1 và 2 là driver chạy trên CPU; bước 3 tới 5 do phần cứng tự làm; bước 6 là ngắt duy nhất cho cả khối. Với khối 4 KiB, CPU không phải tự chép 4.096 byte qua thanh ghi. Hình dùng một ngắt báo xong cho cả lần truyền, không giả định mọi cách dùng PIO đều phát một ngắt cho mỗi byte.</figcaption>
         </figure>
         <p>Bước 4 và 5 có bắt tay riêng qua cặp dây <em>DMA-request</em> và <em>DMA-acknowledge</em>. Trong lúc bộ điều khiển DMA chiếm bus bộ nhớ để ghi, CPU tạm thời không truy cập được bộ nhớ chính, dù vẫn dùng được cache. Hiện tượng này gọi là <dfn>đánh cắp chu kỳ</dfn> (<span class="en">cycle stealing</span>); nó làm CPU chậm đi chút ít, nhưng giao việc chép cho DMA vẫn làm cả hệ thống nhanh hơn.</p>
         <p>Đích của lần truyền thường nằm trong không gian kernel, vì nếu nằm trong không gian người dùng, ứng dụng có thể sửa vùng đệm ngay giữa lần truyền. Nhưng khi đó dữ liệu lại phải chép thêm một lần sang ứng dụng, nên các hệ điều hành dần chuyển sang ánh xạ bộ nhớ để truyền thẳng vào không gian người dùng. Một số kiến trúc còn dùng <dfn>truy cập bộ nhớ ảo trực tiếp</dfn> (<span class="en">direct virtual memory access, DVMA</span>), với địa chỉ ảo được dịch sang địa chỉ vật lý. Ngày nay ý tưởng đó nằm trong IOMMU: một “MMU cho thiết bị” vừa dịch địa chỉ DMA vừa chặn thiết bị ghi bậy vào bộ nhớ. Kernel có bảo vệ cũng không cho tiến trình tự ra lệnh cho thiết bị, mà chỉ cung cấp hàm cho tiến trình đủ đặc quyền.</p>
@@ -679,7 +687,7 @@
 
         <h3 id="giao-dien-ung-dung">12.3 · Application I/O Interface <span class="vi">Giao diện vào/ra cho ứng dụng</span></h3>
         <p>Ứng dụng xem ảnh mở được tệp ảnh mà không cần biết nó nằm trên SSD NVMe, ổ USB hay hộp NAS. Làm được vậy là nhờ trừu tượng hóa, đóng gói và phân tầng: thiết bị được gom thành vài <em>loại</em> chung, mỗi loại có một giao diện chuẩn, và khác biệt riêng của từng thiết bị được đóng gói trong driver. Hình dưới cho thấy các tầng đó.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-giao-dien-ung-dung-1">
           <div class="b5-stack" role="img" aria-label="Các tầng vào/ra trong kernel: hệ con vào/ra ở trên, các driver ở giữa, các bộ điều khiển và thiết bị ở dưới">
             <div class="b5-stack-row sw-k"><span class="b5-stack-label">kernel</span><span class="wide">hệ con vào/ra của kernel</span></div>
             <div class="b5-stack-row sw-d"><span class="b5-stack-label">driver</span><span>SAS</span><span>bàn phím</span><span>chuột</span><span>PCIe</span><span>802.11</span><span>USB</span></div>
@@ -702,50 +710,56 @@
             </tbody>
           </table>
         </div>
-        <p>Phần lớn khác biệt này được giấu đi, và ứng dụng thấy vài kiểu truy cập chuẩn: <em>vào/ra khối</em>, <em>vào/ra dòng ký tự</em>, <em>tệp ánh xạ bộ nhớ</em> và <em>socket mạng</em>, cộng với đồng hồ và bộ định thời. Cho những gì không vừa khuôn, UNIX có “cửa sau” <code>ioctl()</code> chuyển nguyên một lệnh tới driver, với ba đối số: định danh thiết bị, mã lệnh và con trỏ tới dữ liệu tùy ý. Định danh thiết bị là cặp <dfn>số chính và số phụ</dfn> (<span class="en">major and minor device numbers</span>): số chính chọn driver, số phụ chọn thực thể. Trên máy của An, <code>ls -l /dev/sda*</code> cho kết quả sau.</p>
-        <pre class="b5-ls"><code>brw-rw---- 1 root disk 8, 0 Mar 16 09:18 /dev/sda
+        <p>Phần lớn khác biệt được giấu sau vài kiểu truy cập chuẩn: khối, dòng ký tự, ánh xạ tệp vào bộ nhớ và socket, cộng với đồng hồ và bộ định thời. Sau khi mở một đối tượng I/O, ứng dụng dùng <dfn>bộ mô tả tệp</dfn> (<span class="en">file descriptor</span>), tức một số chọn mục trong bảng của tiến trình, để yêu cầu thao tác tiếp. Chẳng hạn thẻ 3 có thể chỉ ảnh đang mở, còn thẻ 4 chỉ kết nối tải ảnh. Giao diện giống nhau không buộc hai đối tượng có cùng cách đọc bên dưới.</p>
+<p>Một số thao tác riêng của thiết bị không vừa các hàm đọc hoặc ghi. UNIX cung cấp <code>ioctl()</code> để gửi lệnh điều khiển qua descriptor, với mã thao tác và dữ liệu tùy lệnh. Nhờ đó driver có thể tiếp nhận chức năng riêng mà giao diện chung không phải có một hàm mới cho từng thiết bị. Descriptor của ứng dụng cần được phân biệt với mã chọn driver và thực thể thiết bị ở tầng dưới. Ví dụ Linux về số chính và số phụ được đặt trong khung sau để thấy thêm một mức tra cứu.</p>
+        <details class="deep"><summary>Đọc thêm · số chính và số phụ của thiết bị Linux</summary><div class="deep-body"><p>Các tệp thiết bị Linux giữ cặp <dfn>số chính và số phụ</dfn> (<span class="en">major and minor device numbers</span>): số chính chọn nhóm driver, số phụ nhận diện thực thể trong nhóm. Cặp này thuộc định danh thiết bị, không phải descriptor mà một lần mở trả về cho tiến trình. Trong kết quả ví dụ dưới, chữ <code>b</code> chỉ thiết bị khối, số chính 8 đi với các số phụ 0, 1, 2 để phân biệt ổ và phân vùng. Đây là giá trị minh họa, không phải số của mọi loại ổ trên mọi máy.</p><pre class="b5-ls"><code>brw-rw---- 1 root disk 8, 0 Mar 16 09:18 /dev/sda
 brw-rw---- 1 root disk 8, 1 Mar 16 09:18 /dev/sda1
-brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
-        <p>Chữ <code>b</code> cho biết đây là thiết bị khối, số chính 8 chỉ driver đĩa, còn số phụ 0, 1, 2 chọn cả ổ hay từng phân vùng. Mục 12.5 sẽ dùng lại cặp số này.</p>
+brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre></div></details>
 
         <h4 id="khoi-ky-tu">12.3.1 · Block and Character Devices <span class="vi">Thiết bị khối và thiết bị ký tự</span></h4>
-        <p><dfn>Giao diện thiết bị khối</dfn> (<span class="en">block-device interface</span>) gồm <code>read()</code>, <code>write()</code> và, với thiết bị truy cập ngẫu nhiên, <code>seek()</code>. Ứng dụng thường đi qua hệ thống tệp, còn cơ sở dữ liệu có thể muốn vào/ra thô để tự đệm và tự khóa; lối dung hòa là mở tệp ở chế độ <dfn>vào/ra trực tiếp</dfn> (<span class="en">direct I/O</span>), tắt đệm và khóa của hệ điều hành. Truy cập <em>tệp ánh xạ bộ nhớ</em> cũng xây trên thiết bị khối: tệp hiện ra như một mảng byte trong bộ nhớ ảo, và dữ liệu chỉ được đọc khi có truy cập, nhờ chính cơ chế phân trang theo yêu cầu ở Buổi 4. Ứng dụng xem ảnh ánh xạ tệp ảnh lớn theo cách này, và hệ điều hành cũng ánh xạ tệp thực thi khi chạy chương trình.</p>
-        <p>Bàn phím, chuột, máy in, card âm thanh dùng <dfn>giao diện dòng ký tự</dfn> (<span class="en">character-stream interface</span>) với <code>get()</code> và <code>put()</code> từng ký tự; thư viện có thể xây trên đó việc đọc theo dòng có chỉnh sửa, như phím xóa lùi.</p>
+<p>Giao diện chung vẫn cần phản ánh cách thiết bị cung cấp dữ liệu. Với ảnh trên SSD, ứng dụng thường muốn đọc một phần ở vị trí đã biết; <dfn>giao diện thiết bị khối</dfn> (<span class="en">block-device interface</span>) cung cấp đọc, ghi và thao tác chọn vị trí nếu thiết bị hỗ trợ. Giả sử An cần 4 KiB bắt đầu tại byte 8.192 của tệp: hệ thống tệp tìm khối thích hợp rồi driver thực hiện đọc khối. Cơ sở dữ liệu có thể muốn tự quản lý chỗ lưu và bộ đệm, nên dùng các khối thô thay vì nhờ hệ thống tệp tổ chức bản ghi.</p>
+<p>Tệp ánh xạ bộ nhớ còn cho ứng dụng thấy nội dung như một mảng byte trong không gian địa chỉ. An truy cập một phần ảnh lớn thì cơ chế phân trang theo yêu cầu nạp phần cần thiết, thay vì ứng dụng tự gọi đọc cho từng khối. Ngược lại, bàn phím không có “ký tự ở vị trí 8.192” để nhảy tới. <dfn>Giao diện dòng ký tự</dfn> (<span class="en">character-stream interface</span>) lấy hoặc gửi các ký tự theo dòng sự kiện; thư viện có thể thêm đọc một dòng và xử lý phím xóa lùi. Sự khác biệt về thao tác đến từ bản chất thiết bị, dù driver cùng đứng sau một khung I/O chung.</p><details class="deep"><summary>Đọc thêm · raw I/O và direct I/O trên Linux</summary><div class="deep-body"><p>Cần phân biệt bỏ hệ thống tệp với bỏ một tầng cache. Truy cập phân vùng thô để ứng dụng tự tổ chức khối khác với mở một tệp bằng <code>O_DIRECT</code>. Trên Linux, cờ này hướng tới giảm tác động của page cache và có thể đòi căn chỉnh vùng đệm, độ lệch, kích thước; nó không tự bỏ quyền truy cập, khóa hay mọi xử lý của hệ thống tệp. Đây là đối chiếu API ngoài phần đơn giản hóa của sách. Xem <a href="https://man7.org/linux/man-pages/man2/open.2.html">Linux man-pages: open(2), O_DIRECT</a>; ứng dụng vẫn phải hiểu bảo đảm của giao diện cụ thể.</p></div></details>
 
-        <h4 id="thiet-bi-mang">12.3.2 · Network Devices <span class="vi">Thiết bị mạng</span></h4>
-        <p>Vào/ra mạng khác vào/ra đĩa cả về hiệu năng lẫn cách đánh địa chỉ, nên có giao diện riêng là <dfn>socket</dfn>: tạo socket, nối tới địa chỉ ở xa, lắng nghe kết nối, gửi và nhận gói tin. Hàm <code>select()</code> cho biết trong một tập socket, socket nào có gói chờ nhận hay còn chỗ để gửi, nên máy chủ khỏi phải thăm dò từng socket.</p>
+<h4 id="thiet-bi-mang">12.3.2 · Network Devices <span class="vi">Thiết bị mạng</span></h4>
+<p>Một tệp trên ổ cho chương trình chọn độ lệch, còn tải ảnh từ máy khác trước hết cần nhận diện đầu bên kia và luồng trao đổi. Giao diện <dfn>socket</dfn> (<span class="en">socket</span>) cung cấp các thao tác tạo đầu nối, kết nối tới địa chỉ, lắng nghe, gửi và nhận. Giả sử An mở ba kết nối tải ba ảnh: nếu đọc chặn ở kết nối chưa có dữ liệu, luồng có thể bỏ lỡ cơ hội xử lý hai kết nối đã sẵn sàng. Câu hỏi mới là làm sao biết nên thử thao tác trên đầu nối nào.</p>
+<p><code>select()</code> cho phép xét một tập đầu nối để tìm những đầu có thể thực hiện loại thao tác đang quan tâm, chẳng hạn đọc hoặc ghi. Nó kiểm tra khả năng làm I/O, không tự mang dữ liệu ảnh vào vùng đệm ứng dụng. Khi thấy kết nối thứ hai sẵn sàng, chương trình vẫn phải gọi đọc trên kết nối đó và xử lý kết quả. Với thời gian chờ bằng 0, thao tác kiểm tra trả về ngay; với thời gian chờ khác, nó có thể đợi. Cách phân biệt sẵn sàng và hoàn tất sẽ còn quan trọng ở §12.3.4.</p>
 
-        <h4 id="dong-ho">12.3.3 · Clocks and Timers <span class="vi">Đồng hồ và bộ định thời</span></h4>
-        <p>Đồng hồ và bộ định thời cho biết giờ hiện tại, thời gian đã trôi, và hẹn giờ làm việc X lúc T. Phần cứng chính là <dfn>bộ định thời lập trình được</dfn> (<span class="en">programmable interval timer</span>), phát ngắt sau một khoảng định trước, một lần hoặc định kỳ; bộ lập lịch ở Buổi 2 dùng nó để thu hồi CPU khi hết lượng thời gian. Kernel phục vụ nhiều yêu cầu hơn số kênh phần cứng bằng <em>đồng hồ ảo</em>: giữ danh sách yêu cầu sắp theo thời điểm và chỉ đặt bộ định thời cho thời điểm sớm nhất. Chẳng hạn cần ngắt sau 30, 50 và 120 ms thì bộ định thời được đặt 30 ms, rồi 20 ms, rồi 70 ms. Máy tính cá nhân có <dfn>bộ định thời sự kiện độ chính xác cao</dfn> (<span class="en">high-performance event timer, HPET</span>) chạy cỡ 10 MHz, và đồng hồ hệ thống bị trôi được chỉnh lại bằng giao thức NTP.</p>
+<h4 id="dong-ho">12.3.3 · Clocks and Timers <span class="vi">Đồng hồ và bộ định thời</span></h4>
+<p>Mạng vừa cho thấy I/O không chỉ là khối dữ liệu; bộ định thời còn cung cấp một sự kiện vào lúc cần thiết. Đồng hồ cho biết thời điểm hiện tại hoặc thời gian đã trôi, còn <dfn>bộ định thời lập trình được</dfn> (<span class="en">programmable interval timer</span>) có thể phát ngắt sau khoảng định trước, một lần hoặc định kỳ. Khi ứng dụng xem ảnh đặt hẹn cập nhật sau 30 ms, kernel không cần giữ một luồng liên tục đếm thời gian. Nó nhờ phần cứng báo khi đến hạn, rồi thực hiện hoặc xếp lịch phần công việc thích hợp.</p>
+<p>Nếu phần cứng có ít bộ định thời mà nhiều tiến trình cùng hẹn, kernel tạo các đồng hồ ảo bằng cách giữ danh sách hạn chót. Ba yêu cầu sau 30, 50 và 120 ms không cần ba kênh riêng: đặt lần đầu 30 ms; sau khi phục vụ nó, đặt tiếp 20 ms; sau lần thứ hai, đặt 70 ms. Các khoảng phải tính từ mốc vừa đạt, không lấy lại toàn bộ 50 hay 120 ms. Cơ chế này biến một nguồn ngắt phần cứng thành nhiều lời hẹn độc lập mà ứng dụng có thể sử dụng.</p><details class="deep"><summary>Đọc thêm · HPET và đồng bộ thời gian trong giáo trình</summary><div class="deep-body"><p>Giáo trình nêu bộ định thời sự kiện độ chính xác cao (HPET) trên máy tính cá nhân, với tần số cỡ 10 MHz. Một số bộ đếm độ phân giải cao chỉ cho đọc giá trị để đo khoảng thời gian, không phát ngắt; vì vậy “đọc giờ chính xác” và “hẹn một lần đánh thức” là hai khả năng riêng. Đồng hồ hệ thống cũng có thể bị trôi và được điều chỉnh qua NTP. Các cơ chế này phục vụ mục đích khác nhau, nên độ phân giải của bộ đếm không tự bảo đảm một luồng sẽ được cấp CPU đúng ngay thời điểm hẹn.</p></div></details>
 
-        <h4 id="khong-chan">12.3.4 · Nonblocking and Asynchronous I/O <span class="vi">Vào/ra không chặn và bất đồng bộ</span></h4>
-        <p>Khi gọi một system call <dfn>chặn</dfn> (<span class="en">blocking</span>), luồng bị chuyển từ hàng đợi chạy sang hàng đợi chờ cho tới khi lời gọi xong. Thiết bị vốn hoạt động bất đồng bộ, nhưng hệ điều hành vẫn cho ứng dụng giao diện chặn vì mã chặn dễ viết hơn nhiều. Có những lúc không được chặn: trong khi tải ảnh thu nhỏ, ứng dụng xem ảnh vẫn phải nhận phím và chuột để An cuộn tiếp. Có ba cách. Cách thứ nhất là đa luồng, để vài luồng chịu chặn còn luồng khác chạy tiếp. Cách thứ hai là lời gọi <dfn>không chặn</dfn> (<span class="en">nonblocking</span>), trả về ngay với số byte đã truyền được. Cách thứ ba là lời gọi <dfn>bất đồng bộ</dfn> (<span class="en">asynchronous</span>), trả về ngay rồi báo cho luồng khi vào/ra xong, qua một biến, một tín hiệu hay một hàm gọi lại. Hình dưới đặt ba kiểu cạnh nhau.</p>
-        <figure class="fig">
+<h4 id="khong-chan">12.3.4 · Nonblocking and Asynchronous I/O <span class="vi">Vào/ra không chặn và bất đồng bộ</span></h4>
+<p>Các giao diện trên còn khác nhau ở cách luồng chờ kết quả. Khi gọi <dfn>vào/ra chặn</dfn> (<span class="en">blocking I/O</span>), luồng có thể phải rời hàng đợi chạy và chờ cho tới khi lời gọi kết thúc. Cách viết này thuận tiện: gọi đọc, nhận kết quả rồi xử lý ảnh. Nhưng nếu chính luồng ấy cũng nhận chuột và bàn phím, trong lúc chờ nó không cuộn thư viện ảnh cho An được. Một giải pháp là giao việc đọc chặn cho luồng khác; hai kiểu giao diện tiếp theo cho phép tổ chức việc chờ theo cách khác.</p>
+<p>Với <dfn>vào/ra không chặn</dfn> (<span class="en">nonblocking I/O</span>), lời gọi trả nhanh với phần đã làm được hoặc trạng thái cho biết chưa thể làm ngay. Sau lần thử ấy, ứng dụng phải quyết định khi nào thử lại, thường kết hợp cơ chế báo sẵn sàng để tránh quay vòng vô ích. Với <dfn>vào/ra bất đồng bộ</dfn> (<span class="en">asynchronous I/O</span>), ứng dụng gửi một yêu cầu rồi tiếp tục công việc; hệ thống còn giữ yêu cầu và sẽ báo kết quả khi nó kết thúc. Thông báo có thể đi qua biến trạng thái, tín hiệu hoặc hàm gọi lại theo giao diện.</p>
+<p>Hãy xét lúc An yêu cầu đọc 4 KiB mà nguồn chưa có dữ liệu. Lời gọi chặn giữ luồng chờ; lời gọi không chặn trả về để ứng dụng có thể thử sau; lời gọi bất đồng bộ trả quyền điều khiển trong khi công việc đọc vẫn đang chờ thực hiện. Điểm phân biệt quan trọng là ai còn giữ trách nhiệm tiếp tục yêu cầu. Khi kết thúc, chương trình vẫn phải xem số byte thực nhận và lỗi. Trả về nhanh chưa cho biết yêu cầu đã được giữ, và báo hoàn tất chưa tự nói rằng mọi byte đều được truyền như mong muốn.</p><figure class="fig" id="hinh-kieu-io">
           <svg class="teaching-svg b5-modes b5-narrow" viewBox="0 0 340 226" role="img" aria-labelledby="modes-title modes-desc">
             <title id="modes-title">So sánh lời gọi chặn, không chặn và bất đồng bộ</title>
-            <desc id="modes-desc">Ba làn thời gian. Làn chặn: luồng chờ suốt thời gian thiết bị làm việc rồi mới chạy tiếp. Làn không chặn: lời gọi trả về ngay với phần dữ liệu đang có, luồng phải gọi lại để lấy phần còn lại. Làn bất đồng bộ: lời gọi trả về ngay, luồng chạy tiếp, và nhận thông báo khi toàn bộ dữ liệu đã được truyền.</desc>
+            <desc id="modes-desc">Ba làn thời gian. Làn chặn: luồng chờ suốt thời gian thiết bị làm việc rồi mới chạy tiếp. Làn không chặn: lời gọi trả về ngay với phần dữ liệu đang có, luồng phải gọi lại để lấy phần còn lại. Làn bất đồng bộ: lời gọi trả về ngay, luồng chạy tiếp, và nhận thông báo khi yêu cầu kết thúc.</desc>
             <defs><marker id="modes-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="arrowhead" d="M0 0L10 5L0 10z"/></marker></defs>
             <text class="annotation" x="4" y="18">Chặn</text>
             <rect class="nd-acc" x="4" y="26" width="60" height="20" rx="3"/><rect class="b5-wait-bar" x="64" y="26" width="190" height="20" rx="3"/><rect class="nd-acc" x="254" y="26" width="82" height="20" rx="3"/>
             <text class="annotation" x="159" y="41" text-anchor="middle">luồng bị treo</text>
-            <text class="annotation" x="34" y="62" text-anchor="middle">gọi read()</text><text class="annotation" x="295" y="62" text-anchor="middle">có đủ dữ liệu</text>
+            <text class="annotation" x="34" y="62" text-anchor="middle">gọi read()</text><text class="annotation" x="295" y="62" text-anchor="middle">nhận kết quả</text>
             <text class="annotation" x="4" y="92">Không chặn</text>
             <rect class="nd-acc" x="4" y="100" width="332" height="20" rx="3"/>
             <path class="ln-ch" d="M64 96V124M158 96V124M254 96V124"/>
-            <text class="annotation" x="64" y="138" text-anchor="middle">1 KiB</text><text class="annotation" x="158" y="138" text-anchor="middle">0 B</text><text class="annotation" x="254" y="138" text-anchor="middle">3 KiB</text>
+            <text class="annotation" x="64" y="138" text-anchor="middle">1 KiB</text><text class="annotation" x="158" y="138" text-anchor="middle">chưa sẵn</text><text class="annotation" x="254" y="138" text-anchor="middle">3 KiB</text>
             <text class="annotation" x="4" y="166">Bất đồng bộ</text>
             <rect class="nd-acc" x="4" y="174" width="332" height="20" rx="3"/>
             <path class="ln-ch" d="M64 170V198"/>
             <path class="route" d="M262 212V198" marker-end="url(#modes-arrow)"/>
             <text class="annotation" x="64" y="214" text-anchor="middle">gửi yêu cầu</text>
-            <text class="annotation" x="256" y="218" text-anchor="end">báo xong: đủ 4 KiB</text>
+            <text class="annotation" x="256" y="218" text-anchor="end">báo kết quả: 4 KiB</text>
           </svg>
-          <figcaption><b>Ba cách đợi một lần đọc 4 KiB.</b> Thanh xanh là lúc luồng chạy được, thanh vàng là lúc luồng bị treo. Lời gọi chặn treo luồng cho tới khi đủ dữ liệu. Lời gọi không chặn trả về ngay với những gì đang có, có khi 0 byte, nên luồng phải tự gọi lại. Lời gọi bất đồng bộ trả về ngay và hứa truyền <em>đủ</em> 4 KiB, rồi báo khi xong.</figcaption>
+          <figcaption><b>Ba cách tổ chức việc chờ.</b> Màu xanh là khi luồng chạy được, màu vàng là khi luồng bị chặn. Hàng không chặn là các lần thử riêng, nhận 1 KiB, chưa sẵn sàng rồi 3 KiB. Hàng bất đồng bộ gửi một yêu cầu và nhận thông báo kết quả sau; hình minh họa trường hợp kết quả là 4 KiB, không khẳng định mọi yêu cầu đều trả đủ số byte đã xin.</figcaption>
         </figure>
-        <p>Hình làm rõ chỗ hay nhầm nhất: <code>read()</code> không chặn trả về ngay với bất cứ dữ liệu nào đang có, đủ, thiếu hay không có gì; còn <code>read()</code> bất đồng bộ yêu cầu một lần truyền sẽ được thực hiện trọn vẹn, chỉ là xong vào lúc sau. Bản thân hệ điều hành cũng làm việc bất đồng bộ: khi ứng dụng ghi ổ, kernel thường chỉ đệm dữ liệu rồi trả về ngay và ghi thật sau đó, có bản UNIX đẩy bộ đệm ra ổ mỗi 30 giây, nên nếu máy sập thì các lần ghi “đang bay” bị mất trừ khi ứng dụng yêu cầu đẩy ngay. Hàm <code>select()</code> với thời gian chờ bằng 0 là một ví dụ của hành vi không chặn: nó chỉ kiểm tra có thể vào/ra hay không, rồi vẫn phải gọi đọc hay ghi sau đó.</p>
-        <div class="box idea"><div class="box-h">Bối cảnh 2026 · <code>epoll</code> và <code>io_uring</code></div><p>Máy chủ mạng trên Linux dùng <code>epoll</code> thay cho <code>select()</code> vì không phải quét lại cả tập socket mỗi lần gọi. Từ năm 2019, Linux có <code>io_uring</code>: ứng dụng và kernel dùng chung một vòng đệm yêu cầu và một vòng đệm kết quả, nên vào/ra bất đồng bộ gần như không tốn system call cho mỗi thao tác. Windows có cổng hoàn tất I/O và gần đây là I/O rings.</p></div>
+<div class="box predict"><div class="box-h">Đoán trước</div><p>Trong mô phỏng, lúc gọi chưa có dữ liệu. Kiểu “Không chặn” có tự tiếp tục đọc khi dữ liệu đến không? Kiểu “Bất đồng bộ” có cần gửi lại yêu cầu đó không? Nếu đổi nguồn thành “Kết thúc sau 1 KiB”, một yêu cầu xin 4 KiB có thể báo kết thúc với bao nhiêu byte?</p></div>
+<div id="mo-phong-kieu-io" data-io-lab="ioModes"><p class="muted">Bật JavaScript để theo dõi trạng thái luồng và yêu cầu I/O.</p></div>
+<p>Mô phỏng tách việc trả quyền điều khiển khỏi việc giữ yêu cầu. Ở kiểu không chặn, lần thử đầu chưa chuyển được dữ liệu và không để lại công việc tự chạy tiếp; khi nguồn sẵn sàng, ứng dụng gửi lần đọc khác. Ở kiểu bất đồng bộ, yêu cầu R1 còn được giữ sau khi hàm gửi trả về, rồi có kết quả dành cho chính R1. Nhánh nguồn kết thúc sớm giúp thấy vì sao mã ứng dụng phải kiểm tra số byte thực nhận. Đây là mô hình giao diện, không phải giả định mọi thiết bị hay mọi API đều hỗ trợ cả ba kiểu.</p>
+<p>Một câu hỏi khác là dữ liệu ghi đã bền vững hay chưa. Kernel có thể chép nội dung vào bộ đệm rồi trả kết quả, trong khi việc đẩy xuống ổ xảy ra sau; nếu mất điện giữa hai mốc, phần đang chờ có thể mất. Các tiến trình đọc vẫn có thể nhận bản mới trong bộ đệm, nên nhìn thấy thay đổi chưa chứng minh nó đã xuống thiết bị. Giáo trình nêu ví dụ một số UNIX đẩy bộ đệm theo mốc 30 giây và cho ứng dụng yêu cầu đẩy sớm; đó là ví dụ triển khai, không phải bảo đảm chung của mọi lời gọi ghi.</p><details class="deep"><summary>Đọc thêm · đối chiếu kết quả đọc với API Linux</summary><div class="deep-body"><p>Phần này bổ sung ngoài cách trình bày đơn giản của giáo trình. <a href="https://man7.org/linux/man-pages/man2/read.2.html">read(2)</a> cho phép đọc thành công ít byte hơn đã xin; với pipe hoặc socket chưa có dữ liệu, nonblocking có thể báo <code>EAGAIN</code> hoặc <code>EWOULDBLOCK</code>, còn 0 byte thường chỉ hết luồng/tệp, không nên dùng làm dấu “thử lại sau”. <a href="https://man7.org/linux/man-pages/man3/aio_return.3.html">aio_return(3)</a> lấy kết quả I/O bất đồng bộ theo ngữ nghĩa kết quả đọc/ghi tương ứng. Vì vậy lời gọi chặn lẫn thông báo bất đồng bộ đều cần kiểm tra số byte thực nhận.</p>
+<p>Ngoài ấn bản 2018, Linux còn có <a href="https://man7.org/linux/man-pages/man7/io_uring.7.html">io_uring</a>, dùng hàng đợi gửi và hàng đợi hoàn tất chia sẻ giữa ứng dụng với kernel. Có thể gom nhiều yêu cầu trong một lần gửi, và một chế độ thăm dò hàng gửi giúp giảm các lần gọi vào kernel. Cách tổ chức ấy giảm một số chi phí; không có nghĩa mọi cấu hình đều bỏ system call hoặc không còn việc cần đồng bộ. Khi lấy kết quả, ứng dụng còn phải biết nó thuộc yêu cầu nào và yêu cầu đó thành công được bao nhiêu byte.</p></div></details>
 
-        <h4 id="vectored">12.3.5 · Vectored I/O <span class="vi">Vào/ra theo vectơ</span></h4>
+<h4 id="vectored">12.3.5 · Vectored I/O <span class="vi">Vào/ra theo vectơ</span></h4>
         <p>Khi lưu một ảnh đã chỉnh, ứng dụng có ba vùng đệm riêng: phần đầu tệp, siêu dữ liệu và điểm ảnh. <dfn>Vào/ra theo vectơ</dfn> (<span class="en">vectored I/O</span>) cho một system call như <code>writev</code> hay <code>readv</code> làm việc với cả vectơ vùng đệm đó, thay vì ba lần gọi hay một lần chép gom vào vùng đệm lớn. Nó bớt chi phí system call và chuyển ngữ cảnh, và có phiên bản còn bảo đảm cả loạt vào/ra diễn ra nguyên tử.</p>
 
         <h3 id="he-con-io">12.4 · Kernel I/O Subsystem <span class="vi">Hệ con vào/ra của kernel</span></h3>
@@ -766,7 +780,7 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
 
         <h4 id="dem">12.4.2 · Buffering <span class="vi">Đệm</span></h4>
         <p><dfn>Bộ đệm</dfn> (<span class="en">buffer</span>) là vùng nhớ chứa dữ liệu đang được chuyển giữa hai thiết bị, hoặc giữa thiết bị và ứng dụng. Giáo trình nêu ba lý do để đệm. Lý do thứ nhất là chênh lệch tốc độ. An tải một album từ đám mây về SSD, mạng chậm hơn ổ hàng nghìn lần: kernel gom byte từ mạng vào một vùng đệm, đầy thì ghi xuống ổ một lần. Nhưng trong lúc ổ ghi, mạng vẫn cần chỗ chứa dữ liệu đang đến, nên dùng hai vùng đệm luân phiên, gọi là <dfn>đệm kép</dfn> (<span class="en">double buffering</span>), như hình dưới.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-dem-1">
           <div class="b5-double" role="img" aria-label="Đệm kép: mạng và ổ luân phiên dùng hai vùng đệm">
             <div class="b5-double-h"><span></span><span>Vùng đệm 1</span><span>Vùng đệm 2</span></div>
             <div class="b5-double-r"><b>Lượt 1</b><span class="fill">mạng đang đổ vào</span><span class="idle">trống</span></div>
@@ -784,28 +798,42 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
         <p>Máy in chỉ in được một việc một lúc, và không ai muốn trang ảnh của An xen lẫn trang tài liệu của người khác. <dfn>Spool</dfn> là vùng đệm chứa dữ liệu xuất cho những thiết bị như vậy: hệ điều hành ghi phần in của mỗi ứng dụng vào một tệp riêng trên ổ, rồi lần lượt đưa từng tệp ra máy in, kèm giao diện để xem hay hủy hàng đợi. Cách khác là cho tiến trình giữ độc quyền một thiết bị rồi trả lại sau; khi đó tránh bế tắc là việc của ứng dụng, như ở Buổi 3.</p>
 
         <h4 id="xu-ly-loi">12.4.5 · Error Handling <span class="vi">Xử lý lỗi</span></h4>
-        <p>Lỗi tạm thời như mạng quá tải thường được bù bằng cách thử lại; lỗi vĩnh viễn như bộ điều khiển hỏng thì khó phục hồi. System call thường chỉ trả về thành công hay thất bại, và UNIX thêm biến <code>errno</code> chứa một trong khoảng một trăm mã lỗi, dù phần cứng như SCSI có thể báo chi tiết hơn nhiều.</p>
+<p>Một yêu cầu đã được gửi vẫn có thể kết thúc mà không lấy được ảnh. Nếu kết nối tạm quá tải, thử lại có thể thành công; nếu bộ điều khiển đã hỏng, lặp mãi cùng yêu cầu không tạo lại thiết bị. Hệ điều hành phân biệt lỗi tạm thời với lỗi khó phục hồi để chọn hành động và báo lại cho ứng dụng. Chẳng hạn lần đọc khối thất bại có thể được driver thử lại trước khi trả lỗi lên trên; một lỗi gửi mạng chỉ được phát lại theo quy tắc của giao thức, vì có trường hợp phía kia đã nhận nhưng phản hồi bị mất.</p>
+<p>Ứng dụng không thể chỉ nhìn cửa sổ đứng yên để biết nguyên nhân. Giao diện cần trả một kết quả mà nó kiểm tra được: thành công bao nhiêu hoặc thất bại theo loại nào. Trên UNIX, <code>errno</code> phân biệt những nhóm như con trỏ không hợp lệ, chưa mở đúng tệp hay lỗi I/O, còn phần cứng có thể cung cấp chi tiết hơn. Kernel và driver giữ thêm trạng thái để chẩn đoán; thông tin dành cho người dùng có thể ít hơn thông tin thiết bị thực sự báo. Vì vậy “không đọc được ảnh” là triệu chứng, chưa phải kết luận về ổ hỏng.</p><details class="deep"><summary>Đọc thêm · các mức thông tin lỗi SCSI trong sách</summary><div class="deep-body"><p>Giáo trình mô tả ba lớp thông tin SCSI: sense key chỉ nhóm lỗi chung, additional sense code chỉ loại lỗi cụ thể hơn, và additional sense-code qualifier bổ sung chi tiết. Thiết bị còn có thể giữ các trang nhật ký lỗi mà máy chủ yêu cầu đọc. Một mã trả về ở system call không nhất thiết truyền hết các lớp ấy cho ứng dụng. Việc tách thông tin điều khiển phục hồi, thông tin chẩn đoán và thông tin giao diện giúp tránh suy rằng một mã lỗi ngắn đồng nghĩa phần cứng chỉ biết bấy nhiêu.</p></div></details>
 
-        <h4 id="bao-ve-io">12.4.6 · I/O Protection <span class="vi">Bảo vệ vào/ra</span></h4>
-        <p>Mọi lệnh vào/ra là <em>lệnh đặc quyền</em> (Buổi 1), nên tiến trình phải nhờ hệ điều hành qua system call, và vùng nhớ ánh xạ thiết bị được cơ chế bảo vệ bộ nhớ che khỏi người dùng. Ngoại lệ là bộ nhớ đồ họa: trò chơi cần truy cập thẳng, nên kernel cấp từng phần cho một tiến trình tại mỗi thời điểm.</p>
+<h4 id="bao-ve-io">12.4.6 · I/O Protection <span class="vi">Bảo vệ vào/ra</span></h4>
+<p>Xử lý lỗi chưa đủ nếu một tiến trình có thể tự ra lệnh ghi vào bất kỳ khối nào hoặc đổi thanh ghi của thiết bị đang phục vụ người khác. Hệ điều hành vì thế dùng lệnh I/O đặc quyền và bảo vệ cả các địa chỉ ánh xạ thiết bị. Ứng dụng yêu cầu qua system call; kernel kiểm tra quyền, tham số và vùng nhớ trước khi giao driver thực hiện. Nếu An chỉ được đọc ảnh, yêu cầu ghi vào ổ không trở nên hợp lệ chỉ vì ứng dụng biết số khối. Thông tin về địa chỉ và quyền được phép thao tác là hai việc khác nhau.</p>
+<p>Cũng không thể cấm mọi đường truy cập trực tiếp rồi vẫn đòi hiệu năng cao. Với đồ họa, hệ thống có thể cấp cho một tiến trình một vùng bộ nhớ thiết bị được kiểm soát thay vì cho nó điều khiển toàn bộ card. Ví dụ ứng dụng sửa ảnh được dùng phần dữ liệu dành cho cửa sổ của mình, không được ghi tùy ý vào vùng của ứng dụng khác. Giáo trình dùng cơ chế cấp và khóa từng phần bộ nhớ đồ họa để minh họa: mở một đường nhanh phải đi kèm phạm vi và tuổi thọ quyền truy cập rõ ràng.</p>
 
-        <h4 id="cau-truc-kernel">12.4.7 · Kernel Data Structures <span class="vi">Cấu trúc dữ liệu của kernel</span></h4>
-        <p>Kernel lưu trạng thái vào/ra trong các cấu trúc như bảng tệp đang mở. Trên UNIX, <code>read()</code> từ tệp, từ đĩa thô hay từ ảnh tiến trình có ngữ nghĩa khác nhau, nên mỗi bản ghi tệp mở chứa một bảng con trỏ tới các hàm phù hợp, như hình dưới. Windows còn đi xa hơn, biến mỗi yêu cầu vào/ra thành một thông điệp gửi qua kernel tới driver.</p>
-        <figure class="fig">
-          <div class="b5-dispatch">
-            <div class="b5-fd"><b>Mô tả tệp</b><small>trong bảng tệp mở của tiến trình</small></div>
-            <div class="b5-records">
-              <div><b>Bản ghi tệp hệ thống tệp</b><span>con trỏ tới inode</span><span>con trỏ tới hàm read, write</span><span>con trỏ tới hàm select, ioctl, close</span></div>
-              <div><b>Bản ghi socket mạng</b><span>con trỏ tới thông tin mạng</span><span>con trỏ tới hàm read, write</span><span>con trỏ tới hàm select, ioctl, close</span></div>
-            </div>
-          </div>
-          <figcaption><b>Bảng phân phát trong bản ghi tệp mở.</b> Kernel chỉ việc gọi “hàm read của bản ghi này” mà không cần biết đó là tệp trên đĩa hay socket mạng, giống gọi phương thức ảo trong lập trình hướng đối tượng.</figcaption>
-        </figure>
+<h4 id="cau-truc-kernel">12.4.7 · Kernel Data Structures <span class="vi">Cấu trúc dữ liệu của kernel</span></h4>
+<p>Quyền và trạng thái vừa xét phải được lưu ở đâu đó để lần gọi sau dùng tiếp. Kernel giữ bảng tệp mở, thông tin thiết bị, vùng đệm và yêu cầu đang chờ. Xét ứng dụng của An đang có thẻ số 3 cho tệp ảnh và thẻ số 4 cho kết nối mạng. Cùng giao diện <code>read()</code> phải lấy được dữ liệu từ cả hai, nhưng mã đọc khối của tệp không thể thay mã nhận dữ liệu mạng. Nếu mỗi lần đọc đều đoán loại đối tượng từ tên, kernel sẽ phải làm lại công việc mà lần mở đã xác định.</p>
+<p>Thay vào đó, mục tương ứng với mỗi thẻ dẫn tới một bản ghi giữ trạng thái cùng các con trỏ hàm thao tác phù hợp. Gọi <code>read(3,…,4096)</code> chọn bản ghi tệp và đường đọc tệp; gọi <code>read(4,…,4096)</code> chọn bản ghi socket và đường nhận mạng. Con số 3 hay 4 chỉ chọn mục trong bảng của tiến trình, không phải số khối thiết bị. Bản ghi tệp còn dẫn tới thông tin tệp, bản ghi socket dẫn tới trạng thái mạng; các thao tác như ghi, kiểm tra sẵn sàng, điều khiển và đóng cũng có cách thực hiện tương ứng.</p>
+<figure class="fig" id="hinh-phan-phat-io">
+<svg class="teaching-svg wide" viewBox="0 0 720 300" role="img" aria-labelledby="dispatch-title dispatch-desc">
+<title id="dispatch-title">Hai lần read chọn hai hàm khác nhau qua bảng tệp mở</title><desc id="dispatch-desc">read dùng descriptor 3 chọn dòng tệp ảnh rồi hàm đọc tệp, nhận một khối 4096 byte. Descriptor 4 chọn dòng socket rồi hàm nhận mạng, nhận 1024 byte đang có. Các thanh dữ liệu cho thấy cùng tham số yêu cầu không ép mọi nguồn trả cùng lượng dữ liệu.</desc>
+<defs><marker id="dispatch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>
+<text x="20" y="25" class="label">Ứng dụng</text><text x="214" y="25" class="label">Bảng của tiến trình</text><text x="470" y="25" class="label">Cách thực hiện đã chọn</text>
+<text x="20" y="76" class="annotation">read(3, …, 4096)</text><text x="20" y="151" class="annotation">read(4, …, 4096)</text>
+<path d="M164 72H211" class="ln-acc" marker-end="url(#dispatch-arrow)"/><path d="M164 147H211" class="ln-ok" marker-end="url(#dispatch-arrow)"/>
+<rect x="214" y="49" width="192" height="48" rx="5" class="nd-acc"/><text x="228" y="78">3</text><text x="262" y="78" class="annotation">bản ghi tệp ảnh</text>
+<rect x="214" y="124" width="192" height="48" rx="5" class="nd-ok"/><text x="228" y="153">4</text><text x="262" y="153" class="annotation">bản ghi socket</text>
+<path d="M406 72H463" class="ln-acc" marker-end="url(#dispatch-arrow)"/><path d="M406 147H463" class="ln-ok" marker-end="url(#dispatch-arrow)"/>
+<text x="470" y="65">hàm đọc tệp</text><text x="470" y="87" class="annotation">→ hệ thống tệp, cache, ổ</text>
+<text x="470" y="140">hàm nhận mạng</text><text x="470" y="162" class="annotation">→ trạng thái kết nối, dữ liệu đến</text>
+<path d="M70 202H650" class="ln-dash"/><text x="20" y="231" class="annotation">Kết quả ví dụ:</text>
+<rect x="214" y="216" width="192" height="18" rx="3" class="nd-acc"/><text x="420" y="230" class="annotation">tệp: 4.096 byte</text>
+<rect x="214" y="252" width="48" height="18" rx="3" class="nd-ok"/><text x="276" y="266" class="annotation">socket: 1.024 byte đang có</text>
+</svg>
+<figcaption><b>Lần theo từng dòng từ trái sang phải.</b> Descriptor chọn bản ghi, bản ghi chọn hàm, hàm làm việc với trạng thái tương ứng. Hai thanh dưới chỉ lượng kết quả minh họa: yêu cầu 4.096 byte không biến socket thành một khối đĩa cố định, và ứng dụng vẫn phải xét số byte trả về.</figcaption>
+</figure>
+<p>Nhờ giữ sẵn mối nối ấy, phần gọi chung không phải chứa mọi chi tiết của mọi thiết bị, trong khi từng cách thực hiện vẫn có dữ liệu riêng để tiếp tục công việc. Khi một yêu cầu chờ, kernel cũng phải biết nó thuộc bản ghi nào, vùng đệm nào và luồng nào cần được đánh thức. Hình chỉ rút ra hai đường đọc để thấy nguyên lý; hệ thống thật còn có các bảng và tham chiếu phối hợp. Windows trong giáo trình mở rộng cách tổ chức bằng các thông điệp yêu cầu đi qua kernel tới driver.</p><details class="deep"><summary>Đọc thêm · đối chiếu con trỏ hàm trong Linux</summary><div class="deep-body"><p>Tài liệu <a href="https://www.kernel.org/doc/html/v5.17/filesystems/vfs.html">Linux VFS 5.17</a> mô tả <code>struct file</code> và bảng <code>file_operations</code>: descriptor được dùng để tìm đối tượng mở, rồi gọi thao tác thích hợp. Đây là đối chiếu tên cấu trúc ngoài phần giải thích chung của giáo trình; hình trên không phải bản sao bố trí bộ nhớ của một phiên bản kernel. Một cách triển khai có thể dùng các biến thể thao tác đọc khác nhau, nên cần giữ nguyên lý chọn hàm theo đối tượng thay vì học thuộc một tên hàm cụ thể.</p></div></details>
 
-        <h4 id="nang-luong">12.4.8 · Power Management <span class="vi">Quản lý điện năng</span></h4>
-        <p>Ở trung tâm dữ liệu, làm mát có thể tốn gấp đôi điện chạy máy, nên hệ điều hành góp phần bằng cách dồn tải rồi tắt máy rảnh, hay tắt bớt lõi CPU khi tải thấp. Trên điện thoại, thời lượng pin quyết định trải nghiệm, và giáo trình phân tích ba tính năng của Android. <dfn>Sập nguồn sâu</dfn> (<span class="en">power collapse</span>) tắt gần hết linh kiện và đưa CPU về trạng thái ngủ thấp nhất, chỉ vài mW thay vì hàng trăm mW, mà vẫn thức dậy ngay khi có ngắt. <dfn>Quản lý điện năng theo linh kiện</dfn> (<span class="en">component-level power management</span>) dựa trên một cây thiết bị: linh kiện không dùng thì tắt, mọi linh kiện trên một bus không dùng thì tắt bus. <dfn>Khóa thức</dfn> (<span class="en">wakelock</span>) cho ứng dụng tạm ngăn máy ngủ, như khi điện thoại của An đang tải ảnh lên đám mây. Trên máy tính đa dụng, việc phát hiện, quản lý và cấp điện cho thiết bị đi qua firmware chuẩn <dfn>ACPI</dfn> (<span class="en">advanced configuration and power interface</span>).</p>
+<h4 id="nang-luong">12.4.8 · Power Management <span class="vi">Quản lý điện năng</span></h4>
+<p>Các cấu trúc trạng thái không chỉ giúp đọc đúng dữ liệu; chúng còn cho kernel biết khi nào có thể cho thiết bị nghỉ. Khi An ngừng xem ảnh, màn hình, CPU và ổ không nhất thiết cần giữ cùng mức hoạt động. Tuy nhiên, thấy ứng dụng không vẽ gì chưa đủ để tắt tất cả: máy có thể còn tải ảnh hoặc ghi bộ đệm xuống ổ. Kernel phải xét công việc đang chờ và quan hệ giữa các thành phần, lưu trạng thái cần thiết trước khi ngủ rồi khôi phục khi hoạt động trở lại.</p>
+<p>Hãy giả sử ổ flash và USB cùng nối dưới một bus I/O. Flash đang ghi thì dù USB rảnh, bus chung vẫn phải hoạt động. Khi cả hai thiết bị con đều hết việc, mới có cơ hội cho phần dùng chung nghỉ. Tương tự, màn hình điện thoại tắt chưa có nghĩa CPU được ngủ nếu tác vụ tải ảnh còn cần chạy. Bài toán cốt lõi là nhận diện “không còn ai cần thành phần này”, thay vì dùng một dấu hiệu duy nhất như không có thao tác chuột; thông tin trạng thái và yêu cầu đánh thức phải được phối hợp.</p><details class="deep"><summary>Đọc thêm · ba cơ chế Android và ACPI trong giáo trình</summary><div class="deep-body"><p>Giáo trình gọi trạng thái ngủ rất sâu là <dfn>sập nguồn sâu</dfn> (<span class="en">power collapse</span>): tắt nhiều thành phần và đưa CPU về mức ngủ thấp, vẫn có thể thức lại nhờ kích thích ngoài. <dfn>Quản lý điện năng theo linh kiện</dfn> (<span class="en">component-level power management</span>) dùng quan hệ dạng cây và thông tin driver để biết thành phần nào còn được dùng. Ví dụ sách so mức hoạt động hàng trăm mW mỗi lõi với vài mW khi ngủ; đó là số minh họa của kiến trúc được mô tả, không phải mức cố định của mọi điện thoại.</p>
+<p><dfn>Khóa thức</dfn> (<span class="en">wakelock</span>) cho một tác vụ tạm ngăn hệ thống đi vào mức ngủ không phù hợp rồi trả quyền khi xong. Trên máy tính đa dụng, firmware chuẩn <dfn>giao diện cấu hình và quản lý điện năng</dfn> (<span class="en">advanced configuration and power interface, ACPI</span>) hỗ trợ phát hiện và quản lý thiết bị. Sách còn bàn việc dồn tải, tắt máy hoặc lõi rảnh ở trung tâm dữ liệu để giảm điện và nhu cầu làm mát. Các ví dụ cùng cho thấy quyết định tiết kiệm điện phải dựa vào tải, trạng thái và phụ thuộc phần cứng.</p></div></details>
 
-        <h4 id="tom-tat-he-con">12.4.9 · Kernel I/O Subsystem Summary <span class="vi">Tóm tắt hệ con vào/ra</span></h4>
+<h4 id="tom-tat-he-con">12.4.9 · Kernel I/O Subsystem Summary <span class="vi">Tóm tắt hệ con vào/ra</span></h4>
         <p>Tóm lại, hệ con vào/ra quản lý không gian tên của tệp và thiết bị, kiểm soát truy cập, kiểm soát thao tác (modem không thể <code>seek()</code>), cấp phát không gian và thiết bị, đệm, cache, spooling, lập lịch, theo dõi trạng thái và xử lý lỗi, cấu hình driver và quản lý điện năng. Các tầng trên của nó chỉ truy cập thiết bị qua giao diện thống nhất của driver. Đã có đủ các mảnh, giờ ta ráp chúng lại thành đường đi của một yêu cầu.</p>
 
         <h3 id="vong-doi-io">12.5 · Transforming I/O Requests to Hardware Operations <span class="vi">Từ yêu cầu vào/ra tới thao tác phần cứng</span></h3>
@@ -830,7 +858,7 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
 
         <h3 id="streams">12.6 · STREAMS <span class="vi">Cơ chế STREAMS</span></h3>
         <p>Đường đi ở mục 12.5 gồm các tầng cố định. UNIX System V có một cơ chế cho phép ráp dây chuyền mã driver một cách động, gọi là <dfn>STREAMS</dfn>. Một <em>stream</em> là kết nối song công giữa tiến trình và driver, gồm một <em>đầu stream</em> (<span class="en">stream head</span>) phía tiến trình, một <em>đầu driver</em> (<span class="en">driver end</span>) phía thiết bị, và không hoặc nhiều <em>mô-đun</em> ở giữa, mỗi thành phần có một hàng đọc và một hàng ghi trao đổi thông điệp, như hình dưới.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-streams-1">
           <div class="b5-streams">
             <div class="user">tiến trình người dùng</div>
             <div class="part head"><b>đầu stream</b><span>hàng đọc ↑</span><span>hàng ghi ↓</span></div>
@@ -849,7 +877,7 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
 
         <h3 id="hieu-nang">12.7 · Performance <span class="vi">Hiệu năng</span></h3>
         <p>Mười bước ở mục 12.5 đã gợi ý rằng vào/ra rất đắt. Nó bắt CPU chạy mã driver, lập lịch lại tiến trình mỗi khi bị chặn và mở chặn, gây chuyển ngữ cảnh làm nguội cache, và chép dữ liệu hai lần qua bus bộ nhớ: từ bộ điều khiển vào kernel, rồi từ kernel sang ứng dụng. Mỗi ngắt lại tốn chi phí đổi trạng thái, nên vào/ra do CPU tự chuyển có khi còn rẻ hơn ngắt nếu thời gian chờ bận ngắn. Ví dụ đăng nhập từ xa của giáo trình cho thấy rõ cái giá đó, như hình dưới.</p>
-        <figure class="fig">
+        <figure class="fig" id="hinh-hieu-nang-1">
           <ol class="b5-remote">
             <li><b>Máy gửi</b><span>Gõ phím → ngắt bàn phím → trình xử lý ngắt → driver → kernel → tiến trình người dùng</span></li>
             <li><b>Máy gửi</b><span>System call gửi mạng → các tầng mạng đóng gói → driver mạng → bộ điều khiển gửi gói và phát ngắt → ngắt đi ngược lên để kết thúc system call</span></li>
@@ -873,8 +901,8 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
           </table>
         </div>
         <p>Vậy chức năng vào/ra nên đặt ở đâu? Giáo trình mô tả một lộ trình thường gặp: thuật toán mới được thử ở mức ứng dụng, nơi linh hoạt và lỗi không làm sập hệ thống, như các hệ thống tệp viết bằng FUSE; khi đã chứng tỏ giá trị, nó được đưa vào kernel hay driver để nhanh hơn, đổi lại khó phát triển và gỡ lỗi hơn; hiệu năng cao nhất đến khi đưa xuống bộ điều khiển hay thiết bị, nhưng khi đó sửa lỗi đắt, phát triển lâu và kém linh hoạt. Càng đi xuống, hiệu quả càng tăng còn tính linh hoạt càng giảm. Trong khi đó thiết bị ngày càng nhanh, NVM thế hệ mới tiến gần tốc độ DRAM, và phần mềm vào/ra chịu áp lực ngày càng lớn để theo kịp.</p>
-        <div class="box idea"><div class="box-h">Bối cảnh 2026 · khi phần mềm thành nút cổ chai</div><p>Khi SSD NVMe đọc một khối trong khoảng 10 micro giây, chi phí của ngắt, chuyển ngữ cảnh và các tầng kernel đã chiếm phần lớn thời gian của một lần vào/ra. Các kỹ thuật mới đi đúng theo sáu nguyên tắc trên: <code>io_uring</code> gom thao tác để bớt system call, chế độ thăm dò của NVMe bỏ ngắt khi thiết bị đủ nhanh, và các thư viện như SPDK cho ứng dụng nói chuyện thẳng với thiết bị.</p></div>
-        <div class="box key"><div class="box-h">Điều cần nhớ · Chapter 12</div><ul>
+        <details class="deep"><summary>Đọc thêm · một hướng giảm chi phí phần mềm ngoài giáo trình</summary><div class="deep-body"><p>Khi thiết bị nhanh hơn, cùng một lượng mã driver, chuyển trạng thái hoặc kiểm tra hàng đợi có thể chiếm tỉ lệ thời gian lớn hơn. <a href="https://spdk.io/doc/userspace.html">SPDK mô tả driver chạy trong không gian người dùng</a> để tổ chức lại đường đi lưu trữ. Hệ điều hành vẫn phải giao thiết bị và kiểm soát truy cập, chẳng hạn qua các cơ chế hỗ trợ ánh xạ và IOMMU; không phải ứng dụng tùy ý bỏ bảo vệ. Ví dụ này bổ sung ngoài sách, minh họa việc đổi nơi đặt chức năng để giảm chi phí cùng những yêu cầu phối hợp đi kèm.</p></div></details>
+        <h3 id="tong-ket-12">12.8 · Summary <span class="vi">Tổng kết chương</span></h3><p>Sau khi hiểu thiết bị, chương đã xây đường đi từ ứng dụng xuống phần cứng rồi trở lại. Thanh ghi mang lệnh và trạng thái; thăm dò hoặc ngắt báo tiến triển; DMA chuyển phần dữ liệu lớn. Giao diện và bảng thao tác giúp dùng cùng lời gọi cho nhiều đối tượng, còn kernel giữ yêu cầu, vùng đệm và quyền truy cập. Những lựa chọn ấy cùng ảnh hưởng việc luồng chờ, dữ liệu được chuyển và tài nguyên tiêu thụ. Phân biệt các trạng thái này sẽ giúp giải thích một lần đọc chậm hoặc thất bại thay vì chỉ nhớ danh sách dịch vụ.</p><div class="box key"><div class="box-h">Điều cần nhớ · Chapter 12</div><ul>
           <li>Phần cứng vào/ra gồm cổng, bus và <em>bộ điều khiển</em>. CPU làm việc với bộ điều khiển qua bốn thanh ghi (data-in, data-out, status, control), bằng lệnh vào/ra riêng hoặc <em>vào/ra ánh xạ bộ nhớ</em>.</li>
           <li><em>Thăm dò</em>: CPU chờ bận bit busy; rẻ khi thiết bị nhanh, phí khi thiết bị chậm. <em>Ngắt</em>: thiết bị báo khi xong; có che được và không che được, vectơ ngắt, xâu chuỗi ngắt, mức ưu tiên, FLIH/SLIH; trap và lỗi trang dùng cùng cơ chế.</li>
           <li><em>DMA</em>: CPU chỉ ghi khối lệnh (nguồn, đích, số byte), bộ điều khiển DMA tự chép và phát một ngắt khi xong; có đánh cắp chu kỳ; gom–rải cho phép nhiều vùng trong một lệnh.</li>
@@ -907,7 +935,8 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
             </tbody>
           </table>
         </div>
-        <div class="box recap"><div class="box-h">Kể lại câu chuyện của một lần mở ảnh</div><p>An bấm mở một bức ảnh cũ trên ổ gắn ngoài. Ứng dụng gọi <code>read()</code>, và trap đưa CPU vào kernel. Kernel tra bộ đệm cache; không thấy, nó dùng bảng gắn kết và cặp số chính, số phụ để tìm driver đĩa, đưa tiến trình vào hàng đợi chờ, và bộ lập lịch đĩa xếp yêu cầu vào cùng các yêu cầu tạo ảnh thu nhỏ để đầu đọc đi ít nhất. Driver ghi lệnh vào thanh ghi của bộ điều khiển qua vào/ra ánh xạ bộ nhớ. Cánh tay tìm tới đúng trụ, chờ sector quay tới, bộ điều khiển kiểm tra ECC, rồi DMA chép khối vào vùng đệm kernel và phát một ngắt. Trình xử lý ngắt báo cho driver, kernel chép dữ liệu sang ứng dụng và đưa nó về hàng đợi sẵn sàng. Song song đó, bản sao lưu của bức ảnh nằm yên trong hộp NAS, nơi RAID 5 giữ khối chẵn lẻ để sống sót qua một ổ hỏng, còn SSD trong laptop lặng lẽ thu gom rác và cân bằng hao mòn sau lớp FTL. Mọi cơ chế đó cùng phục vụ một mục tiêu: cho ứng dụng một giao diện đơn giản và đáng tin, trên một thế giới thiết bị chậm, đa dạng và có thể hỏng bất cứ lúc nào.</p></div>
+        <div class="box recap"><div class="box-h">Kể lại câu chuyện của một lần mở ảnh</div><p>An bấm mở ảnh trên ổ ngoài. Ứng dụng gọi đọc, kernel tra cache và nếu chưa có thì chọn driver, xếp yêu cầu, đưa luồng vào chờ. Driver ghi lệnh cho bộ điều khiển; đầu đọc tìm tới dữ liệu, kiểm tra lỗi, rồi DMA chuyển khối vào vùng đệm kernel. Ngắt báo hoàn tất, kernel chép kết quả sang ứng dụng và đưa luồng về hàng đợi sẵn sàng. Chỉ khi được cấp CPU, luồng mới tiếp tục xử lý ảnh. Các tầng phối hợp để ứng dụng không phải tự điều khiển cánh tay hay bắt từng ngắt.</p>
+<p>Kho ảnh trên NAS thêm một đường đi mạng và một bên quản lý tệp ở xa. Bên trong hộp, RAID có thể giữ thông tin phục hồi khi một ổ hỏng, nhưng vẫn cần bản sao lưu để đối phó xóa nhầm hoặc mất cả nơi lưu. Trong SSD của laptop, FTL âm thầm đổi trang mới, thu gom rác và cân bằng hao mòn. Các cơ chế không thay thế nhau: mỗi cơ chế xử lý một giới hạn hoặc loại lỗi của một tầng, và cùng tạo nên khả năng lưu, mở và bảo vệ ảnh mà người dùng mong đợi.</p></div>
         <p>Buổi này nhìn ổ như một dãy khối logic, và đã nhiều lần nhắc tới “hệ thống tệp” mà chưa giải thích: inode, bảng FAT, thư mục, TRIM, bảng tệp đang mở. Buổi 6 sẽ xây hệ thống tệp trên chính dãy khối đó, từ giao diện tệp và thư mục mà người dùng thấy, tới cách cấp phát khối và quản lý vùng trống bên trong. Trước khi đi tiếp, hãy thử sức với các câu hỏi dưới đây.</p>
 
         <h3 id="tu-kiem-tra">Practice Exercises <span class="vi">Câu hỏi và bài tập tự kiểm tra</span></h3>
@@ -930,150 +959,150 @@ brw-rw---- 1 root disk 8, 2 Mar 16 09:18 /dev/sda2</code></pre>
         <details class="quiz"><summary><span class="q">16. Hộp NAS có sáu ổ 10 TB. Tính dung lượng dùng được và số ổ hỏng chịu được với RAID 0, RAID 1 + 0, RAID 5 và RAID 6.</span></summary><div class="ans"><p>RAID 0: 60 TB, không chịu được ổ nào hỏng. RAID 1 + 0: 30 TB, chắc chắn chịu được 1 ổ, tối đa 3 ổ nếu chúng thuộc ba cặp khác nhau. RAID 5: 50 TB, chịu được 1 ổ. RAID 6: 40 TB, chịu được bất kỳ 2 ổ.</p></div></details>
         <details class="quiz"><summary><span class="q">17. Có thể bắt tay giữa máy và bộ điều khiển chỉ bằng một bit thay vì hai bit busy và command-ready không?</span></summary><div class="ans"><p>Có. Dùng một bit làm cờ “có việc”. Khi bit bằng 0, bộ điều khiển rảnh. Máy ghi dữ liệu vào data-out rồi đặt bit bằng 1; bộ điều khiển thấy bit bằng 1 thì thực hiện, xong thì xóa bit về 0; máy chờ bit về 0 rồi mới gửi lệnh tiếp. Đây là bài tập 12.2 của giáo trình.</p></div></details>
         <details class="quiz"><summary><span class="q">18. Chọn thăm dò hay ngắt cho: chuột trong giao diện đồ họa; một cổng nối tiếp đơn lẻ; card mạng tốc độ rất cao đang chịu tải nặng. Giải thích.</span></summary><div class="ans"><p>Chuột và cổng nối tiếp sinh dữ liệu thưa thớt, vào những lúc không đoán trước được, nên dùng ngắt để CPU không phí thời gian hỏi. Card mạng tải nặng gần như lúc nào cũng có gói chờ, nên thăm dò rẻ hơn chi phí xử lý hàng trăm nghìn ngắt mỗi giây; thực tế driver dùng cách lai, chuyển sang thăm dò khi tải cao và quay về ngắt khi tải thấp.</p></div></details>
-        <details class="quiz"><summary><span class="q">19. Một luồng gọi <code>read()</code> 4 KiB trong khi mới có 1 KiB dữ liệu sẵn sàng. Lời gọi chặn, không chặn và bất đồng bộ lần lượt làm gì?</span></summary><div class="ans"><p>Lời gọi chặn treo luồng cho tới khi có đủ dữ liệu (hoặc hết tệp) rồi trả về. Lời gọi không chặn trả về ngay với 1 KiB đang có, luồng phải tự gọi lại để lấy phần còn lại. Lời gọi bất đồng bộ trả về ngay mà chưa có dữ liệu nào, rồi báo cho luồng khi cả 4 KiB đã được truyền xong.</p></div></details>
+        <details class="quiz"><summary><span class="q">19. Khi chưa có dữ liệu, lời gọi không chặn và yêu cầu bất đồng bộ khác nhau ở việc ai tiếp tục công việc? Xin 4 KiB mà nguồn kết thúc sau 1 KiB thì ứng dụng phải kiểm tra gì?</span></summary><div class="ans"><p>Lần đọc không chặn có thể báo chưa sẵn sàng và không tự giữ một yêu cầu đọc tiếp; ứng dụng phải thử lại khi thích hợp. Yêu cầu bất đồng bộ đã được nhận thì còn được hệ thống theo dõi và sẽ có kết quả tương ứng khi kết thúc. Nếu nguồn kết thúc sau 1 KiB, ứng dụng phải xét số byte thực nhận và trạng thái kết thúc, không coi thông báo hoàn tất là bảo đảm đã có đủ 4 KiB. Lời gọi chặn cũng có thể trả ít byte hơn đã xin theo API cụ thể; muốn ghép đủ một bản ghi, mã ứng dụng cần xử lý đọc thiếu, hết nguồn và lỗi.</p></div></details>
         <details class="quiz"><summary><span class="q">20. Theo vòng đời mười bước của một <code>read()</code> chặn: tiến trình đổi trạng thái ở những bước nào? Nếu khối đã có trong bộ đệm cache, những bước nào bị bỏ qua?</span></summary><div class="ans"><p>Tiến trình chuyển từ đang chạy sang chờ ở bước 3, khi được đưa vào hàng đợi chờ của thiết bị; chuyển sang sẵn sàng ở bước 9, khi kernel đưa nó về hàng đợi sẵn sàng; và chạy lại ở bước 10, khi bộ lập lịch cấp CPU. Nếu khối đã có trong bộ đệm cache, kernel chép dữ liệu và trả về ngay ở bước 2, nên các bước 3 tới 10 bị bỏ qua và tiến trình không phải chờ.</p></div></details>
         <details class="quiz"><summary><span class="q">21. Trong bản đồ hoán đổi của Linux, một ô trang có bộ đếm bằng 3. Điều đó nghĩa là gì, và khi một trong các tiến trình liên quan kết thúc thì sao?</span></summary><div class="ans"><p>Ô đang chứa một trang bị đẩy ra, và trang đó được ba ánh xạ trỏ tới, chẳng hạn một vùng nhớ dùng chung của ba tiến trình. Khi một tiến trình kết thúc, bộ đếm giảm còn 2; ô chỉ được coi là trống khi bộ đếm về 0.</p></div></details>
 
         <h3 id="thuat-ngu">Glossary <span class="vi">Bảng thuật ngữ Anh–Việt</span></h3>
         <p>Các thuật ngữ được định nghĩa trong buổi học, sắp theo tên tiếng Anh. Cột cuối dẫn về mục nơi thuật ngữ xuất hiện lần đầu.</p>
-        <details class="quiz glossary"><summary><span class="q">Mở bảng 129 thuật ngữ</span></summary><div class="ans">
+        <details class="quiz glossary"><summary><span class="q">Mở bảng 130 thuật ngữ</span></summary><div class="ans">
           <div class="tbl-wrap"><table class="tbl glossary-table">
             <thead><tr><th scope="col">Thuật ngữ</th><th scope="col">Tiếng Việt</th><th scope="col">Mục</th></tr></thead>
             <tbody>
-              <tr><th scope="row" lang="en">ACPI</th><td>giao diện cấu hình và quản lý điện năng</td><td><a href="#nang-luong">12.4.8</a></td></tr>
-              <tr><th scope="row" lang="en">asynchronous I/O</th><td>vào/ra bất đồng bộ</td><td><a href="#khong-chan">12.3.4</a></td></tr>
-              <tr><th scope="row" lang="en">bandwidth</th><td>băng thông</td><td><a href="#lap-lich-hdd">11.2</a></td></tr>
-              <tr><th scope="row" lang="en">block-device interface</th><td>giao diện thiết bị khối</td><td><a href="#khoi-ky-tu">12.3.1</a></td></tr>
-              <tr><th scope="row" lang="en">block-level striping</th><td>chia dải mức khối</td><td><a href="#song-song">11.8.2</a></td></tr>
-              <tr><th scope="row" lang="en">blocking I/O</th><td>vào/ra chặn</td><td><a href="#khong-chan">12.3.4</a></td></tr>
-              <tr><th scope="row" lang="en">boot blocks</th><td>khối khởi động</td><td><a href="#khoi-khoi-dong">11.5.2</a></td></tr>
-              <tr><th scope="row" lang="en">boot disk, system disk</th><td>đĩa khởi động</td><td><a href="#khoi-khoi-dong">11.5.2</a></td></tr>
-              <tr><th scope="row" lang="en">buffer</th><td>bộ đệm</td><td><a href="#dem">12.4.2</a></td></tr>
-              <tr><th scope="row" lang="en">buffer cache</th><td>bộ đệm cache</td><td><a href="#cache">12.4.3</a></td></tr>
-              <tr><th scope="row" lang="en">bus</th><td>bus</td><td><a href="#phan-cung-io">12.2</a></td></tr>
-              <tr><th scope="row" lang="en">busy-waiting</th><td>chờ bận</td><td><a href="#tham-do">12.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">C-SCAN, circular SCAN</th><td>quét vòng một chiều</td><td><a href="#c-scan">11.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">cache</th><td>cache, bộ nhớ đệm chứa bản sao</td><td><a href="#cache">12.4.3</a></td></tr>
-              <tr><th scope="row" lang="en">character-stream interface</th><td>giao diện dòng ký tự</td><td><a href="#khoi-ky-tu">12.3.1</a></td></tr>
-              <tr><th scope="row" lang="en">checksum</th><td>tổng kiểm tra</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
-              <tr><th scope="row" lang="en">cloud storage</th><td>lưu trữ đám mây</td><td><a href="#cloud">11.7.3</a></td></tr>
-              <tr><th scope="row" lang="en">cluster</th><td>cụm khối</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">component-level power management</th><td>quản lý điện năng theo linh kiện</td><td><a href="#nang-luong">12.4.8</a></td></tr>
-              <tr><th scope="row" lang="en">constant angular velocity (CAV)</th><td>vận tốc góc không đổi</td><td><a href="#anh-xa-dia-chi">11.1.5</a></td></tr>
-              <tr><th scope="row" lang="en">constant linear velocity (CLV)</th><td>vận tốc dài không đổi</td><td><a href="#anh-xa-dia-chi">11.1.5</a></td></tr>
-              <tr><th scope="row" lang="en">content-addressable storage</th><td>lưu trữ định địa chỉ theo nội dung</td><td><a href="#luu-tru-doi-tuong">11.8.7</a></td></tr>
-              <tr><th scope="row" lang="en">control register</th><td>thanh ghi điều khiển</td><td><a href="#mmio">12.2.1</a></td></tr>
-              <tr><th scope="row" lang="en">controller, host-bus adapter (HBA)</th><td>bộ điều khiển</td><td><a href="#ket-noi">11.1.4</a></td></tr>
-              <tr><th scope="row" lang="en">copy semantics</th><td>ngữ nghĩa sao chép</td><td><a href="#dem">12.4.2</a></td></tr>
-              <tr><th scope="row" lang="en">cyclic redundancy check (CRC)</th><td>mã dư vòng</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
-              <tr><th scope="row" lang="en">cycle stealing</th><td>đánh cắp chu kỳ</td><td><a href="#dma">12.2.4</a></td></tr>
-              <tr><th scope="row" lang="en">cylinder</th><td>trụ</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">daisy chain</th><td>chuỗi nối tiếp</td><td><a href="#phan-cung-io">12.2</a></td></tr>
-              <tr><th scope="row" lang="en">data striping</th><td>chia dải dữ liệu</td><td><a href="#song-song">11.8.2</a></td></tr>
-              <tr><th scope="row" lang="en">deadline scheduler</th><td>bộ lập lịch deadline</td><td><a href="#chon-thuat-toan">11.2.4</a></td></tr>
-              <tr><th scope="row" lang="en">device driver</th><td>driver thiết bị</td><td><a href="#tong-quan-io">12.1</a></td></tr>
-              <tr><th scope="row" lang="en">device-status table</th><td>bảng trạng thái thiết bị</td><td><a href="#lap-lich-io">12.4.1</a></td></tr>
-              <tr><th scope="row" lang="en">direct I/O</th><td>vào/ra trực tiếp</td><td><a href="#khoi-ky-tu">12.3.1</a></td></tr>
-              <tr><th scope="row" lang="en">direct memory access (DMA) controller</th><td>bộ điều khiển truy cập bộ nhớ trực tiếp</td><td><a href="#dma">12.2.4</a></td></tr>
-              <tr><th scope="row" lang="en">direct virtual memory access (DVMA)</th><td>truy cập bộ nhớ ảo trực tiếp</td><td><a href="#dma">12.2.4</a></td></tr>
-              <tr><th scope="row" lang="en">disk arm</th><td>cánh tay đĩa</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">double buffering</th><td>đệm kép</td><td><a href="#dem">12.4.2</a></td></tr>
-              <tr><th scope="row" lang="en">drive writes per day (DWPD)</th><td>số lần ghi đầy ổ mỗi ngày</td><td><a href="#nvm">11.1.2</a></td></tr>
-              <tr><th scope="row" lang="en">elevator algorithm</th><td>thuật toán thang máy</td><td><a href="#scan">11.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">error-correction code (ECC)</th><td>mã sửa lỗi</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
-              <tr><th scope="row" lang="en">fibre channel (FC)</th><td>kênh quang (fibre channel)</td><td><a href="#host-attached">11.7.1</a></td></tr>
-              <tr><th scope="row" lang="en">first-come, first-served (FCFS)</th><td>đến trước phục vụ trước</td><td><a href="#fcfs">11.2.1</a></td></tr>
-              <tr><th scope="row" lang="en">first-level / second-level interrupt handler (FLIH / SLIH)</th><td>trình xử lý ngắt cấp một / cấp hai</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">flash translation layer (FTL)</th><td>lớp dịch flash</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">flow control</th><td>điều khiển luồng</td><td><a href="#streams">12.6</a></td></tr>
-              <tr><th scope="row" lang="en">garbage collection</th><td>thu gom rác</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">handshaking</th><td>bắt tay</td><td><a href="#tham-do">12.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">hard disk drive (HDD)</th><td>ổ đĩa cứng</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
-              <tr><th scope="row" lang="en">hard error / soft error</th><td>lỗi cứng / lỗi mềm</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
-              <tr><th scope="row" lang="en">head crash</th><td>va đầu từ</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">high-performance event timer (HPET)</th><td>bộ định thời sự kiện độ chính xác cao</td><td><a href="#dong-ho">12.3.3</a></td></tr>
-              <tr><th scope="row" lang="en">host-attached storage</th><td>lưu trữ gắn với máy</td><td><a href="#host-attached">11.7.1</a></td></tr>
-              <tr><th scope="row" lang="en">hot spare</th><td>ổ dự phòng nóng</td><td><a href="#muc-raid">11.8.3</a></td></tr>
-              <tr><th scope="row" lang="en">I/O channel</th><td>kênh vào/ra</td><td><a href="#hieu-nang">12.7</a></td></tr>
-              <tr><th scope="row" lang="en">I/O subsystem</th><td>hệ con vào/ra</td><td><a href="#tong-quan-io">12.1</a></td></tr>
-              <tr><th scope="row" lang="en">input/output operations per second (IOPS)</th><td>số thao tác vào/ra mỗi giây</td><td><a href="#lap-lich-nvm">11.3</a></td></tr>
-              <tr><th scope="row" lang="en">interrupt</th><td>ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">interrupt chaining</th><td>xâu chuỗi ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">interrupt handler</th><td>trình xử lý ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">interrupt priority levels</th><td>mức ưu tiên ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">interrupt vector</th><td>vectơ ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">interrupt-request line</th><td>đường yêu cầu ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">iSCSI</th><td>SCSI qua mạng IP</td><td><a href="#nas">11.7.2</a></td></tr>
-              <tr><th scope="row" lang="en">logical block, logical block address (LBA)</th><td>khối logic, địa chỉ khối logic</td><td><a href="#anh-xa-dia-chi">11.1.5</a></td></tr>
-              <tr><th scope="row" lang="en">logical formatting</th><td>định dạng logic</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">LOOK / C-LOOK</th><td>quét tới yêu cầu xa nhất / bản vòng một chiều</td><td><a href="#c-scan">11.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">low-level (physical) formatting</th><td>định dạng cấp thấp</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">major and minor device numbers</th><td>số chính và số phụ của thiết bị</td><td><a href="#giao-dien-ung-dung">12.3</a></td></tr>
-              <tr><th scope="row" lang="en">maskable / nonmaskable interrupt</th><td>ngắt che được / không che được</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">master boot record (MBR)</th><td>bản ghi khởi động chính</td><td><a href="#khoi-khoi-dong">11.5.2</a></td></tr>
-              <tr><th scope="row" lang="en">mean time between failures (MTBF)</th><td>thời gian trung bình giữa hai lần hỏng</td><td><a href="#do-tin-cay">11.8.1</a></td></tr>
-              <tr><th scope="row" lang="en">mean time to repair</th><td>thời gian sửa trung bình</td><td><a href="#do-tin-cay">11.8.1</a></td></tr>
-              <tr><th scope="row" lang="en">memory-mapped I/O</th><td>vào/ra ánh xạ bộ nhớ</td><td><a href="#mmio">12.2.1</a></td></tr>
-              <tr><th scope="row" lang="en">mirroring, mirrored volume</th><td>phản chiếu, tập đĩa phản chiếu</td><td><a href="#do-tin-cay">11.8.1</a></td></tr>
-              <tr><th scope="row" lang="en">mount</th><td>gắn hệ thống tệp</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">mount table</th><td>bảng gắn kết</td><td><a href="#vong-doi-io">12.5</a></td></tr>
-              <tr><th scope="row" lang="en">NAND flash</th><td>bộ nhớ flash NAND</td><td><a href="#nvm">11.1.2</a></td></tr>
-              <tr><th scope="row" lang="en">network-attached storage (NAS)</th><td>lưu trữ gắn qua mạng</td><td><a href="#nas">11.7.2</a></td></tr>
-              <tr><th scope="row" lang="en">nonblocking I/O</th><td>vào/ra không chặn</td><td><a href="#khong-chan">12.3.4</a></td></tr>
-              <tr><th scope="row" lang="en">nonvolatile memory device (NVM)</th><td>thiết bị nhớ không khả biến</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
-              <tr><th scope="row" lang="en">nonvolatile storage (NVS)</th><td>lưu trữ không khả biến</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
-              <tr><th scope="row" lang="en">NVM express (NVMe)</th><td>giao tiếp NVMe</td><td><a href="#ket-noi">11.1.4</a></td></tr>
-              <tr><th scope="row" lang="en">object storage</th><td>lưu trữ đối tượng</td><td><a href="#luu-tru-doi-tuong">11.8.7</a></td></tr>
-              <tr><th scope="row" lang="en">over-provisioning</th><td>dự phòng dung lượng</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">parity bit</th><td>bit chẵn lẻ</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
-              <tr><th scope="row" lang="en">partition</th><td>phân vùng</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">platter</th><td>đĩa từ</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">polling</th><td>thăm dò</td><td><a href="#tham-do">12.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">port</th><td>cổng</td><td><a href="#phan-cung-io">12.2</a></td></tr>
-              <tr><th scope="row" lang="en">positioning time, random-access time</th><td>thời gian định vị</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">power collapse</th><td>sập nguồn sâu</td><td><a href="#nang-luong">12.4.8</a></td></tr>
-              <tr><th scope="row" lang="en">programmable interval timer</th><td>bộ định thời lập trình được</td><td><a href="#dong-ho">12.3.3</a></td></tr>
-              <tr><th scope="row" lang="en">programmed I/O (PIO)</th><td>vào/ra do CPU tự chuyển</td><td><a href="#dma">12.2.4</a></td></tr>
-              <tr><th scope="row" lang="en">RAID, redundant arrays of independent disks</th><td>mảng ổ độc lập có dư thừa</td><td><a href="#raid">11.8</a></td></tr>
-              <tr><th scope="row" lang="en">RAID levels 0, 1, 4, 5, 6</th><td>các mức RAID</td><td><a href="#muc-raid">11.8.3</a></td></tr>
-              <tr><th scope="row" lang="en">RAID 0 + 1, RAID 1 + 0</th><td>chia dải rồi phản chiếu / phản chiếu rồi chia dải</td><td><a href="#muc-raid">11.8.3</a></td></tr>
-              <tr><th scope="row" lang="en">RAM drive, RAM disk</th><td>ổ RAM</td><td><a href="#ram-drive">11.1.3</a></td></tr>
-              <tr><th scope="row" lang="en">raw disk, raw I/O</th><td>đĩa thô, vào/ra thô</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">read–write head</th><td>đầu đọc–ghi</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">read-modify-write cycle</th><td>chu trình đọc–sửa–ghi</td><td><a href="#muc-raid">11.8.3</a></td></tr>
-              <tr><th scope="row" lang="en">replication</th><td>sao chép sang nơi khác</td><td><a href="#muc-raid">11.8.3</a></td></tr>
-              <tr><th scope="row" lang="en">rotational latency</th><td>độ trễ quay</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">SCAN</th><td>quét qua lại</td><td><a href="#scan">11.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">scatter–gather</th><td>gom–rải</td><td><a href="#dma">12.2.4</a></td></tr>
-              <tr><th scope="row" lang="en">secondary storage</th><td>lưu trữ thứ cấp</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
-              <tr><th scope="row" lang="en">sector</th><td>cung</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">sector sparing (forwarding)</th><td>thay sector</td><td><a href="#khoi-hong">11.5.3</a></td></tr>
-              <tr><th scope="row" lang="en">sector slipping</th><td>trượt sector</td><td><a href="#khoi-hong">11.5.3</a></td></tr>
-              <tr><th scope="row" lang="en">seek time</th><td>thời gian tìm</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">shortest-seek-time-first (SSTF)</th><td>thời gian tìm ngắn nhất trước</td><td><a href="#c-scan">11.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">snapshot</th><td>ảnh chụp nhanh</td><td><a href="#muc-raid">11.8.3</a></td></tr>
-              <tr><th scope="row" lang="en">socket</th><td>socket mạng</td><td><a href="#thiet-bi-mang">12.3.2</a></td></tr>
-              <tr><th scope="row" lang="en">software interrupt, trap</th><td>ngắt mềm</td><td><a href="#ngat">12.2.3</a></td></tr>
-              <tr><th scope="row" lang="en">solid-state disk (SSD)</th><td>ổ thể rắn</td><td><a href="#nvm">11.1.2</a></td></tr>
-              <tr><th scope="row" lang="en">spool, spooling</th><td>vùng chờ in, spooling</td><td><a href="#spooling">12.4.4</a></td></tr>
-              <tr><th scope="row" lang="en">status register</th><td>thanh ghi trạng thái</td><td><a href="#mmio">12.2.1</a></td></tr>
-              <tr><th scope="row" lang="en">storage array</th><td>mảng lưu trữ</td><td><a href="#san">11.7.4</a></td></tr>
-              <tr><th scope="row" lang="en">storage-area network (SAN)</th><td>mạng lưu trữ</td><td><a href="#san">11.7.4</a></td></tr>
-              <tr><th scope="row" lang="en">STREAMS</th><td>cơ chế STREAMS</td><td><a href="#streams">12.6</a></td></tr>
-              <tr><th scope="row" lang="en">swap map</th><td>bản đồ hoán đổi</td><td><a href="#vi-du-swap">11.6.3</a></td></tr>
-              <tr><th scope="row" lang="en">tertiary storage</th><td>lưu trữ cấp ba</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
-              <tr><th scope="row" lang="en">track</th><td>rãnh</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">transfer rate</th><td>tốc độ truyền</td><td><a href="#hdd">11.1.1</a></td></tr>
-              <tr><th scope="row" lang="en">vectored I/O</th><td>vào/ra theo vectơ</td><td><a href="#vectored">12.3.5</a></td></tr>
-              <tr><th scope="row" lang="en">volume</th><td>tập đĩa</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
-              <tr><th scope="row" lang="en">wakelock</th><td>khóa thức</td><td><a href="#nang-luong">12.4.8</a></td></tr>
-              <tr><th scope="row" lang="en">wear leveling</th><td>cân bằng hao mòn</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
-              <tr><th scope="row" lang="en">write amplification</th><td>khuếch đại ghi</td><td><a href="#lap-lich-nvm">11.3</a></td></tr>
-            </tbody>
+<tr><th lang="en" scope="row">ACPI</th><td>giao diện cấu hình và quản lý điện năng</td><td><a href="#nang-luong">12.4.8</a></td></tr>
+<tr><th lang="en" scope="row">asynchronous I/O</th><td>vào/ra bất đồng bộ</td><td><a href="#khong-chan">12.3.4</a></td></tr>
+<tr><th lang="en" scope="row">bandwidth</th><td>băng thông</td><td><a href="#lap-lich-hdd">11.2</a></td></tr>
+<tr><th lang="en" scope="row">block-device interface</th><td>giao diện thiết bị khối</td><td><a href="#khoi-ky-tu">12.3.1</a></td></tr>
+<tr><th lang="en" scope="row">block-level striping</th><td>chia dải mức khối</td><td><a href="#song-song">11.8.2</a></td></tr>
+<tr><th lang="en" scope="row">blocking I/O</th><td>vào/ra chặn</td><td><a href="#khong-chan">12.3.4</a></td></tr>
+<tr><th lang="en" scope="row">boot blocks</th><td>khối khởi động</td><td><a href="#khoi-khoi-dong">11.5.2</a></td></tr>
+<tr><th lang="en" scope="row">boot disk, system disk</th><td>đĩa khởi động</td><td><a href="#khoi-khoi-dong">11.5.2</a></td></tr>
+<tr><th lang="en" scope="row">buffer</th><td>bộ đệm</td><td><a href="#dem">12.4.2</a></td></tr>
+<tr><th lang="en" scope="row">buffer cache</th><td>bộ đệm cache</td><td><a href="#cache">12.4.3</a></td></tr>
+<tr><th lang="en" scope="row">bus</th><td>bus</td><td><a href="#phan-cung-io">12.2</a></td></tr>
+<tr><th lang="en" scope="row">busy-waiting</th><td>chờ bận</td><td><a href="#tham-do">12.2.2</a></td></tr>
+<tr><th lang="en" scope="row">C-SCAN, circular SCAN</th><td>quét vòng một chiều</td><td><a href="#c-scan">11.2.3</a></td></tr>
+<tr><th lang="en" scope="row">cache</th><td>cache, bộ nhớ đệm chứa bản sao</td><td><a href="#cache">12.4.3</a></td></tr>
+<tr><th lang="en" scope="row">character-stream interface</th><td>giao diện dòng ký tự</td><td><a href="#khoi-ky-tu">12.3.1</a></td></tr>
+<tr><th lang="en" scope="row">checksum</th><td>tổng kiểm tra</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
+<tr><th lang="en" scope="row">cloud storage</th><td>lưu trữ đám mây</td><td><a href="#cloud">11.7.3</a></td></tr>
+<tr><th lang="en" scope="row">cluster</th><td>cụm khối</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">component-level power management</th><td>quản lý điện năng theo linh kiện</td><td><a href="#nang-luong">12.4.8</a></td></tr>
+<tr><th lang="en" scope="row">constant angular velocity (CAV)</th><td>vận tốc góc không đổi</td><td><a href="#anh-xa-dia-chi">11.1.5</a></td></tr>
+<tr><th lang="en" scope="row">constant linear velocity (CLV)</th><td>vận tốc dài không đổi</td><td><a href="#anh-xa-dia-chi">11.1.5</a></td></tr>
+<tr><th lang="en" scope="row">content-addressable storage</th><td>lưu trữ định địa chỉ theo nội dung</td><td><a href="#luu-tru-doi-tuong">11.8.7</a></td></tr>
+<tr><th lang="en" scope="row">control register</th><td>thanh ghi điều khiển</td><td><a href="#mmio">12.2.1</a></td></tr>
+<tr><th lang="en" scope="row">controller, host-bus adapter (HBA)</th><td>bộ điều khiển</td><td><a href="#ket-noi">11.1.4</a></td></tr>
+<tr><th lang="en" scope="row">copy semantics</th><td>ngữ nghĩa sao chép</td><td><a href="#dem">12.4.2</a></td></tr>
+<tr><th lang="en" scope="row">cycle stealing</th><td>đánh cắp chu kỳ</td><td><a href="#dma">12.2.4</a></td></tr>
+<tr><th lang="en" scope="row">cyclic redundancy check (CRC)</th><td>mã dư vòng</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
+<tr><th lang="en" scope="row">cylinder</th><td>trụ</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">daisy chain</th><td>chuỗi nối tiếp</td><td><a href="#phan-cung-io">12.2</a></td></tr>
+<tr><th lang="en" scope="row">data striping</th><td>chia dải dữ liệu</td><td><a href="#song-song">11.8.2</a></td></tr>
+<tr><th lang="en" scope="row">deadline scheduler</th><td>bộ lập lịch deadline</td><td><a href="#chon-thuat-toan">11.2.4</a></td></tr>
+<tr><th lang="en" scope="row">device driver</th><td>driver thiết bị</td><td><a href="#tong-quan-io">12.1</a></td></tr>
+<tr><th lang="en" scope="row">device-status table</th><td>bảng trạng thái thiết bị</td><td><a href="#lap-lich-io">12.4.1</a></td></tr>
+<tr><th lang="en" scope="row">direct I/O</th><td>vào/ra trực tiếp</td><td><a href="#khoi-ky-tu">12.3.1</a></td></tr>
+<tr><th lang="en" scope="row">direct memory access (DMA) controller</th><td>bộ điều khiển truy cập bộ nhớ trực tiếp</td><td><a href="#dma">12.2.4</a></td></tr>
+<tr><th lang="en" scope="row">direct virtual memory access (DVMA)</th><td>truy cập bộ nhớ ảo trực tiếp</td><td><a href="#dma">12.2.4</a></td></tr>
+<tr><th lang="en" scope="row">disk arm</th><td>cánh tay đĩa</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">double buffering</th><td>đệm kép</td><td><a href="#dem">12.4.2</a></td></tr>
+<tr><th lang="en" scope="row">drive writes per day (DWPD)</th><td>số lần ghi đầy ổ mỗi ngày</td><td><a href="#nvm">11.1.2</a></td></tr>
+<tr><th lang="en" scope="row">elevator algorithm</th><td>thuật toán thang máy</td><td><a href="#scan">11.2.2</a></td></tr>
+<tr><th lang="en" scope="row">error-correction code (ECC)</th><td>mã sửa lỗi</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
+<tr><th lang="en" scope="row">fibre channel (FC)</th><td>kênh quang (fibre channel)</td><td><a href="#host-attached">11.7.1</a></td></tr>
+<tr><th lang="en" scope="row">file descriptor</th><td>bộ mô tả tệp</td><td><a href="#giao-dien-ung-dung">12.3</a></td></tr>
+<tr><th lang="en" scope="row">first-come, first-served (FCFS)</th><td>đến trước phục vụ trước</td><td><a href="#fcfs">11.2.1</a></td></tr>
+<tr><th lang="en" scope="row">first-level / second-level interrupt handler (FLIH / SLIH)</th><td>trình xử lý ngắt cấp một / cấp hai</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">flash translation layer (FTL)</th><td>lớp dịch flash</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
+<tr><th lang="en" scope="row">flow control</th><td>điều khiển luồng</td><td><a href="#streams">12.6</a></td></tr>
+<tr><th lang="en" scope="row">garbage collection</th><td>thu gom rác</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
+<tr><th lang="en" scope="row">handshaking</th><td>bắt tay</td><td><a href="#tham-do">12.2.2</a></td></tr>
+<tr><th lang="en" scope="row">hard disk drive (HDD)</th><td>ổ đĩa cứng</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
+<tr><th lang="en" scope="row">hard error / soft error</th><td>lỗi cứng / lỗi mềm</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
+<tr><th lang="en" scope="row">head crash</th><td>va đầu từ</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">high-performance event timer (HPET)</th><td>bộ định thời sự kiện độ chính xác cao</td><td><a href="#dong-ho">12.3.3</a></td></tr>
+<tr><th lang="en" scope="row">host-attached storage</th><td>lưu trữ gắn với máy</td><td><a href="#host-attached">11.7.1</a></td></tr>
+<tr><th lang="en" scope="row">hot spare</th><td>ổ dự phòng nóng</td><td><a href="#muc-raid">11.8.3</a></td></tr>
+<tr><th lang="en" scope="row">I/O channel</th><td>kênh vào/ra</td><td><a href="#hieu-nang">12.7</a></td></tr>
+<tr><th lang="en" scope="row">I/O subsystem</th><td>hệ con vào/ra</td><td><a href="#tong-quan-io">12.1</a></td></tr>
+<tr><th lang="en" scope="row">input/output operations per second (IOPS)</th><td>số thao tác vào/ra mỗi giây</td><td><a href="#lap-lich-nvm">11.3</a></td></tr>
+<tr><th lang="en" scope="row">interrupt</th><td>ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">interrupt chaining</th><td>xâu chuỗi ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">interrupt handler</th><td>trình xử lý ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">interrupt priority levels</th><td>mức ưu tiên ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">interrupt vector</th><td>vectơ ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">interrupt-request line</th><td>đường yêu cầu ngắt</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">iSCSI</th><td>SCSI qua mạng IP</td><td><a href="#nas">11.7.2</a></td></tr>
+<tr><th lang="en" scope="row">logical block, logical block address (LBA)</th><td>khối logic, địa chỉ khối logic</td><td><a href="#anh-xa-dia-chi">11.1.5</a></td></tr>
+<tr><th lang="en" scope="row">logical formatting</th><td>định dạng logic</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">LOOK / C-LOOK</th><td>quét tới yêu cầu xa nhất / bản vòng một chiều</td><td><a href="#c-scan">11.2.3</a></td></tr>
+<tr><th lang="en" scope="row">low-level (physical) formatting</th><td>định dạng cấp thấp</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">major and minor device numbers</th><td>số chính và số phụ của thiết bị</td><td><a href="#giao-dien-ung-dung">12.3</a></td></tr>
+<tr><th lang="en" scope="row">maskable / nonmaskable interrupt</th><td>ngắt che được / không che được</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">master boot record (MBR)</th><td>bản ghi khởi động chính</td><td><a href="#khoi-khoi-dong">11.5.2</a></td></tr>
+<tr><th lang="en" scope="row">mean time between failures (MTBF)</th><td>thời gian trung bình giữa hai lần hỏng</td><td><a href="#do-tin-cay">11.8.1</a></td></tr>
+<tr><th lang="en" scope="row">mean time to repair</th><td>thời gian sửa trung bình</td><td><a href="#do-tin-cay">11.8.1</a></td></tr>
+<tr><th lang="en" scope="row">memory-mapped I/O</th><td>vào/ra ánh xạ bộ nhớ</td><td><a href="#mmio">12.2.1</a></td></tr>
+<tr><th lang="en" scope="row">mirroring, mirrored volume</th><td>phản chiếu, tập đĩa phản chiếu</td><td><a href="#do-tin-cay">11.8.1</a></td></tr>
+<tr><th lang="en" scope="row">mount</th><td>gắn hệ thống tệp</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">mount table</th><td>bảng gắn kết</td><td><a href="#vong-doi-io">12.5</a></td></tr>
+<tr><th lang="en" scope="row">NAND flash</th><td>bộ nhớ flash NAND</td><td><a href="#nvm">11.1.2</a></td></tr>
+<tr><th lang="en" scope="row">network-attached storage (NAS)</th><td>lưu trữ gắn qua mạng</td><td><a href="#nas">11.7.2</a></td></tr>
+<tr><th lang="en" scope="row">nonblocking I/O</th><td>vào/ra không chặn</td><td><a href="#khong-chan">12.3.4</a></td></tr>
+<tr><th lang="en" scope="row">nonvolatile memory device (NVM)</th><td>thiết bị nhớ không khả biến</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
+<tr><th lang="en" scope="row">nonvolatile storage (NVS)</th><td>lưu trữ không khả biến</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
+<tr><th lang="en" scope="row">NVM express (NVMe)</th><td>giao tiếp NVMe</td><td><a href="#ket-noi">11.1.4</a></td></tr>
+<tr><th lang="en" scope="row">object storage</th><td>lưu trữ đối tượng</td><td><a href="#luu-tru-doi-tuong">11.8.7</a></td></tr>
+<tr><th lang="en" scope="row">over-provisioning</th><td>dự phòng dung lượng</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
+<tr><th lang="en" scope="row">parity bit</th><td>bit chẵn lẻ</td><td><a href="#phat-hien-loi">11.4</a></td></tr>
+<tr><th lang="en" scope="row">partition</th><td>phân vùng</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">platter</th><td>đĩa từ</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">polling</th><td>thăm dò</td><td><a href="#tham-do">12.2.2</a></td></tr>
+<tr><th lang="en" scope="row">port</th><td>cổng</td><td><a href="#phan-cung-io">12.2</a></td></tr>
+<tr><th lang="en" scope="row">positioning time, random-access time</th><td>thời gian định vị</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">power collapse</th><td>sập nguồn sâu</td><td><a href="#nang-luong">12.4.8</a></td></tr>
+<tr><th lang="en" scope="row">programmable interval timer</th><td>bộ định thời lập trình được</td><td><a href="#dong-ho">12.3.3</a></td></tr>
+<tr><th lang="en" scope="row">programmed I/O (PIO)</th><td>vào/ra do CPU tự chuyển</td><td><a href="#dma">12.2.4</a></td></tr>
+<tr><th lang="en" scope="row">RAID 0 + 1, RAID 1 + 0</th><td>chia dải rồi phản chiếu / phản chiếu rồi chia dải</td><td><a href="#muc-raid">11.8.3</a></td></tr>
+<tr><th lang="en" scope="row">RAID levels 0, 1, 4, 5, 6</th><td>các mức RAID</td><td><a href="#muc-raid">11.8.3</a></td></tr>
+<tr><th lang="en" scope="row">RAID, redundant arrays of independent disks</th><td>mảng ổ độc lập có dư thừa</td><td><a href="#raid">11.8</a></td></tr>
+<tr><th lang="en" scope="row">RAM drive, RAM disk</th><td>ổ RAM</td><td><a href="#ram-drive">11.1.3</a></td></tr>
+<tr><th lang="en" scope="row">raw disk, raw I/O</th><td>đĩa thô, vào/ra thô</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">read-modify-write cycle</th><td>chu trình đọc–sửa–ghi</td><td><a href="#muc-raid">11.8.3</a></td></tr>
+<tr><th lang="en" scope="row">read–write head</th><td>đầu đọc–ghi</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">replication</th><td>sao chép sang nơi khác</td><td><a href="#muc-raid">11.8.3</a></td></tr>
+<tr><th lang="en" scope="row">rotational latency</th><td>độ trễ quay</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">SCAN</th><td>quét qua lại</td><td><a href="#scan">11.2.2</a></td></tr>
+<tr><th lang="en" scope="row">scatter–gather</th><td>gom–rải</td><td><a href="#dma">12.2.4</a></td></tr>
+<tr><th lang="en" scope="row">secondary storage</th><td>lưu trữ thứ cấp</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
+<tr><th lang="en" scope="row">sector</th><td>cung</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">sector slipping</th><td>trượt sector</td><td><a href="#khoi-hong">11.5.3</a></td></tr>
+<tr><th lang="en" scope="row">sector sparing (forwarding)</th><td>thay sector</td><td><a href="#khoi-hong">11.5.3</a></td></tr>
+<tr><th lang="en" scope="row">seek time</th><td>thời gian tìm</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">shortest-seek-time-first (SSTF)</th><td>thời gian tìm ngắn nhất trước</td><td><a href="#c-scan">11.2.3</a></td></tr>
+<tr><th lang="en" scope="row">snapshot</th><td>ảnh chụp nhanh</td><td><a href="#muc-raid">11.8.3</a></td></tr>
+<tr><th lang="en" scope="row">socket</th><td>socket mạng</td><td><a href="#thiet-bi-mang">12.3.2</a></td></tr>
+<tr><th lang="en" scope="row">software interrupt, trap</th><td>ngắt mềm</td><td><a href="#ngat">12.2.3</a></td></tr>
+<tr><th lang="en" scope="row">solid-state disk (SSD)</th><td>ổ thể rắn</td><td><a href="#nvm">11.1.2</a></td></tr>
+<tr><th lang="en" scope="row">spool, spooling</th><td>vùng chờ in, spooling</td><td><a href="#spooling">12.4.4</a></td></tr>
+<tr><th lang="en" scope="row">status register</th><td>thanh ghi trạng thái</td><td><a href="#mmio">12.2.1</a></td></tr>
+<tr><th lang="en" scope="row">storage array</th><td>mảng lưu trữ</td><td><a href="#san">11.7.4</a></td></tr>
+<tr><th lang="en" scope="row">storage-area network (SAN)</th><td>mạng lưu trữ</td><td><a href="#san">11.7.4</a></td></tr>
+<tr><th lang="en" scope="row">STREAMS</th><td>cơ chế STREAMS</td><td><a href="#streams">12.6</a></td></tr>
+<tr><th lang="en" scope="row">swap map</th><td>bản đồ hoán đổi</td><td><a href="#vi-du-swap">11.6.3</a></td></tr>
+<tr><th lang="en" scope="row">tertiary storage</th><td>lưu trữ cấp ba</td><td><a href="#tong-quan-luu-tru">11.1</a></td></tr>
+<tr><th lang="en" scope="row">track</th><td>rãnh</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">transfer rate</th><td>tốc độ truyền</td><td><a href="#hdd">11.1.1</a></td></tr>
+<tr><th lang="en" scope="row">vectored I/O</th><td>vào/ra theo vectơ</td><td><a href="#vectored">12.3.5</a></td></tr>
+<tr><th lang="en" scope="row">volume</th><td>tập đĩa</td><td><a href="#dinh-dang">11.5.1</a></td></tr>
+<tr><th lang="en" scope="row">wakelock</th><td>khóa thức</td><td><a href="#nang-luong">12.4.8</a></td></tr>
+<tr><th lang="en" scope="row">wear leveling</th><td>cân bằng hao mòn</td><td><a href="#nand-ftl">11.1.2.2</a></td></tr>
+<tr><th lang="en" scope="row">write amplification</th><td>khuếch đại ghi</td><td><a href="#lap-lich-nvm">11.3</a></td></tr>
+</tbody>
           </table></div>
         </div></details>
-        <h3 id="giao-trinh">Textbook Reference <span class="vi">Giáo trình tham chiếu</span></h3>
-        <p class="src">Biên soạn theo Abraham Silberschatz, Peter Baer Galvin và Greg Gagne, <cite>Operating System Concepts</cite>, ấn bản 10, Wiley, 2018: Chapter 11 <span lang="en">Mass-Storage Structure</span> (từ tr. 449); Chapter 12 <span lang="en">I/O Systems</span> (từ tr. 489). Tên chương và tên mục trong bài giữ đúng như giáo trình để bạn tra cứu song song. Các thuật toán SSTF, LOOK, C-LOOK lấy từ ấn bản 9. Các hộp “Bối cảnh 2026” cập nhật những chỗ đã thay đổi sau năm 2018. Tình huống, số liệu minh họa, sơ đồ, mô phỏng và bài tập được soạn riêng cho khóa học này, trừ những bài có ghi rõ số bài tập của giáo trình.</p>
+        <h3 id="giao-trinh">Textbook Reference <span class="vi">Giáo trình tham chiếu</span></h3><p class="src">Biên soạn theo Abraham Silberschatz, Peter Baer Galvin và Greg Gagne, <cite>Operating System Concepts</cite>, 10th Edition, Wiley, 2018. Nội dung chính: Chapter 11 <span lang="en">Mass-Storage Structure</span>, tr. 449–485; Chapter 12 <span lang="en">I/O Systems</span>, tr. 489–524 (số trang in). Các thuật toán SSTF, LOOK, C-LOOK thuộc phần bổ sung từ ấn bản trước. Những đối chiếu ngoài giáo trình nằm trong khung Đọc thêm và có nguồn ngay tại chỗ. Các phép tính giả định, hình minh họa và mô phỏng được ghi rõ phạm vi; PDF tham chiếu chỉ dùng cục bộ.</p>
         <nav class="pager" aria-label="Điều hướng khóa học">
           <a href="buoi-4.html"><small>← Buổi trước</small>Main Memory &amp; Virtual Memory</a>
           <a class="next" href="buoi-6.html"><small>Buổi tiếp →</small>File-System Interface, Implementation &amp; Internals</a>

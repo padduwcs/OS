@@ -1,0 +1,164 @@
+BUỔI 5 — SOÁT CÁCH GIẢNG, ĐỐI CHIẾU VÀ KIỂM TRA
+Ngày: 30/11/2026 (Asia/Bangkok)
+
+Nguồn chính: Silberschatz, Galvin, Gagne, Operating System Concepts,
+10th Edition, Wiley, 2018.
+Chapter 11: tr. 449–485; Chapter 12: tr. 489–524 (phần bài học, số trang in).
+Trích văn bản và mục lục trực tiếp từ PDF cục bộ bằng PyMuPDF.
+PDF, bản trích và ảnh kiểm tra không được đưa vào repository.
+
+PHẠM VI ĐỐI CHIẾU
+64/64 tên mục, thứ tự và vị trí trong sách có tiêu đề tương ứng trong bài:
+- 62 mục/tiểu mục lấy từ get_toc().
+- Hai tiểu mục sâu 11.1.2.1 và 11.1.2.2 được kiểm tra trực tiếp trong
+  nội dung trang PDF 576–577 vì bookmark không liệt kê chúng.
+Bổ sung tiêu đề 11.9 Summary và 12.8 Summary, cập nhật mục lục bên trái.
+Giữ các mục khác và các bài tập cũ; sửa lời giải câu 19 cho rõ phạm vi API.
+
+SOÁT CÁCH GIẢNG THEO BUỔI 1–3
+Đối chiếu cách dẫn của Buổi 1 §1.2, Buổi 2 §3.4 và Buổi 3 §6.3:
+nhu cầu cụ thể -> giới hạn của cách đơn giản -> cơ chế -> lần theo kết quả.
+Những phần được triển khai lại:
+- Address Mapping: tính từng phần của LBA 1.789 trước khi khái quát công
+  thức; tách mô hình hình học đều khỏi ánh xạ của thiết bị thật.
+- Swap: thêm ví dụ 128 MiB / 4 KiB = 32.768 ô, làm rõ swap file và phân
+  vùng thô, lần theo bộ đếm tham chiếu 3 -> 2 -> 1 -> 0.
+- Storage Attachment: cùng nhu cầu lấy ảnh nhưng khối, tệp và API là các
+  giao diện khác nhau; làm rõ phía nào quản lý hệ thống tệp, chuyển bảng
+  so sánh xuống sau phần triển khai và thêm hình NAS/SAN có đường dữ liệu.
+- RAID: từ phản chiếu và chia dải tới parity; dựng lại B bằng XOR, thử đổi
+  A rồi suy ra cách khử dữ liệu cũ và thêm dữ liệu mới. Dùng số cụ thể
+  1110 XOR 0110 XOR 0100 = 1100 trước khi kết luận bốn I/O.
+- Mô phỏng RAID có thêm một lần ghi độc lập; mỗi lượt đọc hoặc ghi là một
+  bước. Sau khi ghi A mới, P trên thiết bị vẫn cũ tới bước ghi parity.
+  Phân biệt phép tính trên RAM với truy cập thiết bị; giữ các tình huống
+  dựng lại và hai lần ghi để so ổ parity riêng với parity phân tán.
+- Chọn RAID: xét cả thời gian suy giảm và dựng lại, thay khẳng định thời
+  gian chung bằng ví dụ giả định 20 TB ở 100 MB/s, hơn 55 giờ.
+- Application I/O: giải thích descriptor trước khi dùng; đưa số chính,
+  số phụ và ví dụ Linux vào Đọc thêm. Tách giao diện khối và dòng ký tự,
+  sự kiện sẵn sàng với kết quả truyền, đồng hồ với bộ định thời.
+- Nonblocking/Asynchronous: phân biệt luồng đang chạy, yêu cầu còn giữ và
+  số byte thực nhận. Thêm mô phỏng ba kiểu gọi, hai nguồn dữ liệu; giữ
+  câu hỏi đoán trước khớp sáu tình huống và sửa hình thời gian.
+- Tách độ bền ghi khỏi cách chờ I/O; ghi rõ mốc 30 giây là ví dụ sách.
+- Kernel services: mở rộng lỗi tạm thời/vĩnh viễn, quyền I/O, con trỏ hàm
+  trong bản ghi mở, việc theo dõi tác vụ và phụ thuộc khi tiết kiệm điện.
+  Đưa SCSI và Android/ACPI vào Đọc thêm; thêm hình hai descriptor chọn
+  hai đường thực hiện, cùng kết quả byte cụ thể.
+- Object Storage: giải thích khóa/API, bản sao và phân phối dữ liệu; tránh
+  đồng nhất mọi object store với định địa chỉ theo nội dung.
+- Summary & Review: tách câu chuyện đọc cục bộ khỏi bảo vệ và lưu từ xa;
+  giữ kết nối giữa các tầng. Không còn đoạn p vượt 160 từ theo khoảng trắng.
+
+GIỚI HẠN VÀ CÁC ĐỐI CHIẾU API
+- Mô phỏng RAID là quá trình đọc–sửa–ghi không có sự cố, khối cũ chưa cache;
+  chưa mô phỏng giao thức phục hồi write hole. Nhánh hai lần ghi chạy tuần
+  tự để đếm; phân bố các ổ cho thấy cơ hội chạy song song.
+- Nhánh dựng lại giữ kết quả hàng 0 trong RAM và chỉ đọc thêm hai hàng.
+- Mô phỏng kiểu I/O là mô hình giao diện, không phải mã Linux cụ thể.
+  Nguồn chưa có dữ liệu khi gọi; nhánh kết thúc sớm chỉ cung cấp 1 KiB.
+  Trả quyền điều khiển và giữ một yêu cầu chờ là hai trạng thái riêng.
+- Linux read(2): có thể đọc ít byte; nonblocking pipe/socket chưa sẵn sàng
+  có thể báo EAGAIN/EWOULDBLOCK. Zero byte không dùng chung làm dấu thử lại.
+  https://man7.org/linux/man-pages/man2/read.2.html
+- aio_return(3): kết quả bất đồng bộ theo kết quả thao tác tương ứng;
+  nhận thông báo hoàn tất không thay cho kiểm tra số byte và lỗi.
+  https://man7.org/linux/man-pages/man3/aio_return.3.html
+- O_DIRECT giảm tác động page cache, không có nghĩa bỏ quyền, khóa hoặc
+  mọi dịch vụ hệ thống tệp. Phân biệt với dùng phân vùng thô.
+  https://man7.org/linux/man-pages/man2/open.2.html
+- Các đối chiếu bổ sung khác dẫn nguồn ngay trong bài: Linux VFS 5.17,
+  io_uring, SPDK, Amazon S3, Micron NAND, Microsoft UEFI/GPT, ví dụ HDD
+  gửi mẫu tháng 1/2025 và LTO-9 năm 2021. Mốc có ngày không trình bày
+  thành cấu hình hoặc giới hạn chung của mọi thiết bị hiện hành.
+
+KIỂM TRA
+Chrome 158.0.8127.89 qua Playwright, executable:
+C:/Program Files/Google/Chrome/Application/chrome.exe
+168 lượt = 42 cấu hình x 2 bề rộng (1280/390) x 2 giao diện (sáng/tối).
+1.296 lần Bước tiếp; kiểm tra kết quả cuối theo từng cấu hình.
+Kiểm tra Bước trước, Bước tiếp, Làm lại, phát tự động hết, dừng/phát và
+đổi lựa chọn trong lúc phát ở cả sáu mô phỏng.
+Kiểm tra riêng RAID: A=0100 trong khi P còn 1110, rồi P thành 1100;
+bốn I/O cho một lần ghi, hai cách trải parity cho hai lần ghi.
+Kiểm tra riêng kiểu I/O: còn/không còn yêu cầu sau khi trả quyền điều
+khiển; một lần gửi ở blocking/async, hai lần thử ở nonblocking; kết quả
+4.096 hoặc 1.024 byte đúng tình huống nguồn cung cấp.
+Không lỗi console/JavaScript hoặc HTTP trong lượt kiểm tra Buổi 5 cuối.
+Không cuộn ngang trang, kể cả mở mọi details; hình rộng cuộn trong khung.
+HTML cân bằng, không ID trùng hoặc liên kết cục bộ hỏng; kiểm tra cả trang
+chủ và hai buổi kề về cấu trúc/liên kết. Kiểm tra menu, giao diện và in.
+124 ảnh kiểm tra gồm hình và mô phỏng ở cả bốn cấu hình hiển thị, hai phía
+của hình rộng và các trạng thái giữa. Đã xem lại hình mới ở sáng/tối;
+sửa độ tương phản nét ổ lưu trữ và bỏ số bước trùng với thanh điều khiển.
+19 hình, 6 mô phỏng, 21 bài tập có lời giải, 130 thuật ngữ sắp theo English.
+
+ĐỐI CHIẾU TỪNG MỤC
+Trang PDF 1-based; trang in là số hiển thị trong giáo trình.
+Mỗi dòng: tiêu đề | trang in | trang PDF | vị trí trong bài.
+
+11.1 Overview of Mass-Storage Structure | 449 | 573 | ../buoi-5.html#tong-quan-luu-tru
+11.1.1 Hard Disk Drives | 450 | 574 | ../buoi-5.html#hdd
+11.1.2 Nonvolatile Memory Devices | 452 | 576 | ../buoi-5.html#nvm
+11.1.2.1 Overview of Nonvolatile Memory Devices | 452 | 576 | ../buoi-5.html#tong-quan-nvm
+11.1.2.2 NAND Flash Controller Algorithms | 453 | 577 | ../buoi-5.html#nand-ftl
+11.1.3 Volatile Memory | 454 | 578 | ../buoi-5.html#ram-drive
+11.1.4 Secondary Storage Connection Methods | 456 | 580 | ../buoi-5.html#ket-noi
+11.1.5 Address Mapping | 456 | 580 | ../buoi-5.html#anh-xa-dia-chi
+11.2 HDD Scheduling | 457 | 581 | ../buoi-5.html#lap-lich-hdd
+11.2.1 FCFS Scheduling | 458 | 582 | ../buoi-5.html#fcfs
+11.2.2 SCAN Scheduling | 458 | 582 | ../buoi-5.html#scan
+11.2.3 C-SCAN Scheduling | 460 | 584 | ../buoi-5.html#c-scan
+11.2.4 Selection of a Disk-Scheduling Algorithm | 460 | 584 | ../buoi-5.html#chon-thuat-toan
+11.3 NVM Scheduling | 461 | 585 | ../buoi-5.html#lap-lich-nvm
+11.4 Error Detection and Correction | 462 | 586 | ../buoi-5.html#phat-hien-loi
+11.5 Storage Device Management | 463 | 587 | ../buoi-5.html#quan-ly-thiet-bi
+11.5.1 Drive Formatting, Partitions, and Volumes | 463 | 587 | ../buoi-5.html#dinh-dang
+11.5.2 Boot Block | 465 | 589 | ../buoi-5.html#khoi-khoi-dong
+11.5.3 Bad Blocks | 466 | 590 | ../buoi-5.html#khoi-hong
+11.6 Swap-Space Management | 467 | 591 | ../buoi-5.html#vung-hoan-doi
+11.6.1 Swap-Space Use | 468 | 592 | ../buoi-5.html#dung-swap
+11.6.2 Swap-Space Location | 468 | 592 | ../buoi-5.html#vi-tri-swap
+11.6.3 Swap-Space Management: An Example | 469 | 593 | ../buoi-5.html#vi-du-swap
+11.7 Storage Attachment | 469 | 593 | ../buoi-5.html#gan-ket-luu-tru
+11.7.1 Host-Attached Storage | 470 | 594 | ../buoi-5.html#host-attached
+11.7.2 Network-Attached Storage | 470 | 594 | ../buoi-5.html#nas
+11.7.3 Cloud Storage | 471 | 595 | ../buoi-5.html#cloud
+11.7.4 Storage-Area Networks and Storage Arrays | 472 | 596 | ../buoi-5.html#san
+11.8 RAID Structure | 473 | 597 | ../buoi-5.html#raid
+11.8.1 Improvement of Reliability via Redundancy | 473 | 597 | ../buoi-5.html#do-tin-cay
+11.8.2 Improvement in Performance via Parallelism | 475 | 599 | ../buoi-5.html#song-song
+11.8.3 RAID Levels | 475 | 599 | ../buoi-5.html#muc-raid
+11.8.4 Selecting a RAID Level | 480 | 604 | ../buoi-5.html#chon-raid
+11.8.5 Extensions | 481 | 605 | ../buoi-5.html#mo-rong-raid
+11.8.6 Problems with RAID | 482 | 606 | ../buoi-5.html#van-de-raid
+11.8.7 Object Storage | 483 | 607 | ../buoi-5.html#luu-tru-doi-tuong
+11.9 Summary | 485 | 609 | ../buoi-5.html#tong-ket-11
+12.1 Overview | 489 | 617 | ../buoi-5.html#tong-quan-io
+12.2 I/O Hardware | 490 | 618 | ../buoi-5.html#phan-cung-io
+12.2.1 Memory-Mapped I/O | 491 | 619 | ../buoi-5.html#mmio
+12.2.2 Polling | 493 | 621 | ../buoi-5.html#tham-do
+12.2.3 Interrupts | 494 | 622 | ../buoi-5.html#ngat
+12.2.4 Direct Memory Access | 498 | 626 | ../buoi-5.html#dma
+12.2.5 I/O Hardware Summary | 500 | 628 | ../buoi-5.html#tom-tat-phan-cung
+12.3 Application I/O Interface | 500 | 628 | ../buoi-5.html#giao-dien-ung-dung
+12.3.1 Block and Character Devices | 503 | 631 | ../buoi-5.html#khoi-ky-tu
+12.3.2 Network Devices | 504 | 632 | ../buoi-5.html#thiet-bi-mang
+12.3.3 Clocks and Timers | 505 | 633 | ../buoi-5.html#dong-ho
+12.3.4 Nonblocking and Asynchronous I/O | 506 | 634 | ../buoi-5.html#khong-chan
+12.3.5 Vectored I/O | 507 | 635 | ../buoi-5.html#vectored
+12.4 Kernel I/O Subsystem | 508 | 636 | ../buoi-5.html#he-con-io
+12.4.1 I/O Scheduling | 508 | 636 | ../buoi-5.html#lap-lich-io
+12.4.2 Buffering | 509 | 637 | ../buoi-5.html#dem
+12.4.3 Caching | 510 | 638 | ../buoi-5.html#cache
+12.4.4 Spooling and Device Reservation | 511 | 639 | ../buoi-5.html#spooling
+12.4.5 Error Handling | 511 | 639 | ../buoi-5.html#xu-ly-loi
+12.4.6 I/O Protection | 512 | 640 | ../buoi-5.html#bao-ve-io
+12.4.7 Kernel Data Structures | 512 | 640 | ../buoi-5.html#cau-truc-kernel
+12.4.8 Power Management | 514 | 642 | ../buoi-5.html#nang-luong
+12.4.9 Kernel I/O Subsystem Summary | 516 | 644 | ../buoi-5.html#tom-tat-he-con
+12.5 Transforming I/O Requests to Hardware Operations | 516 | 644 | ../buoi-5.html#vong-doi-io
+12.6 STREAMS | 519 | 647 | ../buoi-5.html#streams
+12.7 Performance | 521 | 649 | ../buoi-5.html#hieu-nang
+12.8 Summary | 524 | 652 | ../buoi-5.html#tong-ket-12

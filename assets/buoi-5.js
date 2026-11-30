@@ -330,7 +330,7 @@
     prompt: '4 ổ, mỗi hàng là một stripe gồm 3 khối dữ liệu 4 bit và 1 khối chẵn lẻ P.',
     selects: [
       ['level', 'Mức RAID', { raid5: 'RAID 5 · chẵn lẻ xoay vòng', raid4: 'RAID 4 · một ổ chẵn lẻ' }],
-      ['scenario', 'Tình huống', { fail: 'Ổ D1 hỏng, đọc và dựng lại', write: 'Hai lần ghi nhỏ vào hai stripe' }]
+      ['scenario', 'Tình huống', { fail: 'Ổ D1 hỏng, đọc và dựng lại', single: 'Một lần ghi: đổi A', write: 'Hai lần ghi nhỏ vào hai stripe' }]
     ],
     steps({ level, scenario }) {
       const data = stripesData.map((row) => [...row]);
@@ -358,7 +358,7 @@
           { failed, reading, recovered: [[0, failed]], formula: `${lost.name} = ${others.map((c) => c.name).join(' ⊕ ')}` });
         survivors.forEach((d) => { counts[d] += 2; });
         counts[failed] = 3;
-        push('Lắp ổ mới (hoặc ổ dự phòng nóng tự vào thay). Dựng lại cả cột D1: mỗi hàng đọc 3 ổ còn lại rồi ghi kết quả vào ổ mới. Với ổ hàng chục TB, việc này kéo dài nhiều giờ, thậm chí nhiều ngày.',
+        push('Lắp ổ mới hoặc ổ dự phòng nóng. Dùng lại kết quả hàng 0 đang ở RAM; đọc thêm hai hàng còn lại rồi ghi cả ba khối vào D1 mới. Thời gian dựng lại tùy lượng dữ liệu, tải I/O và tốc độ thiết bị.',
           { rebuilt: failed, recovered: [[0, failed], [1, failed], [2, failed]] });
         states.at(-1).note += ` Trong lúc dựng lại, nếu thêm một ổ nữa hỏng thì ${level === 'raid4' ? 'RAID 4' : 'RAID 5'} mất dữ liệu. RAID 6 chịu được hai ổ hỏng.`;
         return states;
@@ -371,19 +371,26 @@
         const oldValue = data[s][k];
         const oldParity = xor(...data[s]);
         counts[dataDrive] += 1;
+        push(`${label} Đổi ${before[dataDrive].name} từ ${bits(oldValue)} thành ${bits(value)}. Đọc dữ liệu cũ trên D${dataDrive}; lần truy cập ổ thứ nhất của lần ghi này.`,
+          { reading: [[s, dataDrive]], formula: `Đã giữ dữ liệu cũ: ${bits(oldValue)}` });
         counts[parityDrive] += 1;
-        push(`${label} An sửa khối ${before[dataDrive].name} (hàng ${s}) từ ${bits(oldValue)} thành ${bits(value)}. Bước 1: đọc ${before[dataDrive].name} cũ trên D${dataDrive} và P${s} cũ trên D${parityDrive}.`,
-          { reading: [[s, dataDrive], [s, parityDrive]] });
+        push(`Đọc P${s} cũ = ${bits(oldParity)} trên D${parityDrive}. Đã có hai toán hạng cũ trong RAM; đây là lần truy cập ổ thứ hai.`,
+          { reading: [[s, parityDrive]], formula: `P cũ = ${bits(oldParity)}; dữ liệu cũ = ${bits(oldValue)}` });
         const newParity = oldParity ^ oldValue ^ value;
-        push(`Bước 2: P mới = P cũ ⊕ dữ liệu cũ ⊕ dữ liệu mới = ${bits(oldParity)} ⊕ ${bits(oldValue)} ⊕ ${bits(value)} = <b>${bits(newParity)}</b>. Không cần đọc hai khối còn lại của hàng.`,
-          { reading: [[s, dataDrive], [s, parityDrive]], formula: `P${s} mới = ${bits(newParity)}` });
+        push(`Tính trên RAM: P mới = P cũ ⊕ dữ liệu cũ ⊕ dữ liệu mới = ${bits(oldParity)} ⊕ ${bits(oldValue)} ⊕ ${bits(value)} = <b>${bits(newParity)}</b>. Không cần đọc hai khối còn lại của hàng.`,
+          { formula: `Khử dữ liệu cũ, thêm dữ liệu mới: P${s} = ${bits(newParity)}` });
         data[s][k] = value;
         counts[dataDrive] += 1;
+        const partlyWritten = raidLayout(level, data);
+        partlyWritten[s][parityDrive].value = oldParity;
+        push(`Ghi ${before[dataDrive].name} mới lên D${dataDrive}: lần truy cập ổ thứ ba. P${s} trên thiết bị còn cũ; hàng chưa được cập nhật xong.`,
+          { layout: partlyWritten, writing: [[s, dataDrive]], formula: `Còn phải ghi P${s} mới = ${bits(newParity)}` });
         counts[parityDrive] += 1;
-        push(`Bước 3: ghi ${before[dataDrive].name} mới lên D${dataDrive} và P${s} mới lên D${parityDrive}. Một lần ghi nhỏ tốn 4 lần truy cập ổ: đọc, sửa, ghi.`,
-          { writing: [[s, dataDrive], [s, parityDrive]] });
+        push(`Ghi P${s} mới lên D${parityDrive}: lần truy cập ổ thứ tư. Hàng đã khớp lại; hai lần đọc và hai lần ghi, còn tính XOR trong RAM không thêm I/O.`,
+          { writing: [[s, parityDrive]], formula: `P${s} mới = ${bits(newParity)}` });
       };
       writeBlock(0, 0, 0b0100, 'Lần ghi thứ nhất.');
+      if (scenario === 'single') return states;
       writeBlock(1, 1, 0b0111, 'Lần ghi thứ hai.');
       const busiest = Math.max(...counts);
       states.at(-1).note += level === 'raid4'
@@ -520,6 +527,59 @@
     }
   };
 
-  const labs = { disk, ftl, raid, handshake, lifecycle };
+  /* ---------- 6. Trả quyền điều khiển và giữ yêu cầu ---------- */
+  const ioModes = {
+    title: 'Luồng chạy tiếp, còn yêu cầu đọc thì sao?',
+    prompt: 'Mô hình giao diện đọc một luồng byte. Lúc gọi chưa có dữ liệu; yêu cầu tối đa 4 KiB. Không mô phỏng độ bền ghi hoặc một API cụ thể.',
+    selects: [
+      ['mode', 'Kiểu gọi', { blocking: 'Chặn', nonblocking: 'Không chặn', async: 'Bất đồng bộ' }],
+      ['source', 'Nguồn cung cấp', { full: 'Đủ 4 KiB', short: 'Kết thúc sau 1 KiB' }]
+    ],
+    steps({ mode, source }) {
+      const size = source === 'full' ? 4096 : 1024;
+      const frames = [];
+      const s = { mode, size, available: 0, received: 0, pending: false, thread: 'Đang chạy', result: 'Chưa gọi', calls: 0, completion: false, phase: 0 };
+      const add = (note) => frames.push({ ...structuredClone(s), note });
+      add('Nguồn chưa có byte nào. Ứng dụng muốn lấy tối đa 4.096 byte; nó còn có việc cập nhật giao diện.');
+      s.phase = 1; s.calls = 1;
+      if (mode === 'blocking') {
+        s.pending = true; s.thread = 'Đang chờ'; s.result = 'Chưa trả về';
+        add('Gọi đọc chặn: luồng vào chờ, kernel còn giữ công việc đọc. Luồng này chưa chạy tiếp phần cập nhật giao diện.');
+      } else if (mode === 'nonblocking') {
+        s.result = 'Chưa sẵn sàng';
+        add('Thử đọc không chặn: trả trạng thái chưa sẵn sàng. Luồng chạy tiếp; lần thử này không để lại yêu cầu đọc tự tiếp tục.');
+      } else {
+        s.pending = true; s.result = 'Đã nhận yêu cầu R1';
+        add('Gửi yêu cầu bất đồng bộ R1 rồi nhận quyền điều khiển. Luồng chạy tiếp, còn R1 vẫn được hệ thống giữ để thực hiện.');
+      }
+      s.phase = 2; s.available = size;
+      add(`Nguồn cung cấp ${size.toLocaleString('vi-VN')} byte${source === 'short' ? ' rồi kết thúc' : ''}.${mode === 'nonblocking' ? ' Chưa có lần đọc mới, nên ứng dụng chưa tự nhận byte nào.' : ' Công việc đọc đang giữ có thể lấy dữ liệu.'}`);
+      s.phase = 3;
+      if (mode === 'nonblocking') {
+        s.calls = 2; s.available = 0; s.received = size; s.result = `Trả ${size} byte`;
+        add(`Ứng dụng thử đọc lần thứ hai và nhận ${size.toLocaleString('vi-VN')} byte. Đây là lời gọi mới, không phải thông báo hoàn tất lần thử trước.`);
+      } else {
+        s.pending = false; s.available = 0; s.received = size;
+        if (mode === 'blocking') {
+          s.thread = 'Sẵn sàng chạy'; s.result = 'Kết quả đang chờ luồng';
+          add(`Đọc kết thúc với ${size.toLocaleString('vi-VN')} byte. Kernel đưa luồng về hàng đợi sẵn sàng; nó còn phải được cấp CPU để nhận kết quả.`);
+        } else {
+          s.completion = true; s.result = 'R1 có kết quả';
+          add(`Thông báo kết quả cho R1: ${size.toLocaleString('vi-VN')} byte. Không cần gửi lại R1; luồng vẫn có thể đang xử lý công việc khác.`);
+        }
+      }
+      s.phase = 4; s.thread = 'Đang chạy'; s.result = `Ứng dụng nhận ${size} byte`;
+      add(`${mode === 'blocking' ? 'Luồng được cấp CPU và lời gọi trả kết quả.' : mode === 'async' ? 'Ứng dụng lấy kết quả dành cho R1.' : 'Ứng dụng xử lý kết quả lần thử thứ hai.'} ${source === 'short' ? 'Nguồn đã hết sau 1 KiB: kết thúc yêu cầu không có nghĩa đã đủ 4 KiB.' : 'Nhánh này đọc được đủ 4 KiB theo tình huống đã chọn.'}`);
+      return frames;
+    },
+    render(s) {
+      const milestones = ['Trước gọi', 'Gọi / gửi', 'Dữ liệu đến', 'Đọc kết thúc', 'Xử lý kết quả'];
+      return `<ol class="b5-mode-progress" aria-label="Diễn tiến yêu cầu">${milestones.map((label, i) => `<li class="${i === s.phase ? 'now' : i < s.phase ? 'done' : ''}">${label}</li>`).join('')}</ol>
+        <div class="b5-byte-track"><span>Nguồn còn sẵn: ${s.available} byte</span><div aria-hidden="true"><i style="width:${s.available / 4096 * 100}%"></i></div><small>0 <span>4.096 byte</span></small></div>
+        <dl class="b5-mode-facts b5-facts"><div><dt>Luồng ứng dụng</dt><dd>${s.thread}</dd></div><div><dt>Yêu cầu còn được hệ thống giữ</dt><dd>${s.pending ? s.mode === 'async' ? 'Có · R1' : 'Có · đọc chặn' : 'Không'}</dd></div><div><dt>Kết quả / thông báo</dt><dd>${s.result}</dd></div><div><dt>Đã chuyển cho lần đọc</dt><dd>${s.received} byte</dd></div><div><dt>Số lần gọi hoặc gửi</dt><dd>${s.calls}</dd></div><div><dt>Thông báo hoàn tất R1</dt><dd>${s.completion ? 'Đã có' : 'Chưa có'}</dd></div></dl>`;
+    }
+  };
+
+  const labs = { disk, ftl, raid, handshake, lifecycle, ioModes };
   document.querySelectorAll('[data-io-lab]').forEach((root) => mount(root, labs[root.dataset.ioLab]));
 })();

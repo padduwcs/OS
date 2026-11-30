@@ -103,7 +103,23 @@
 .b5-facts .b5-wait { background: var(--chance-soft); border-color: var(--chance); }
 .b5-facts .b5-ready { background: var(--ok-soft); border-color: var(--ok); }
 
+/* Trạng thái lời gọi, yêu cầu và số byte thực nhận là ba thông tin riêng. */
+.b5-mode-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; padding: 0; margin: 0; list-style: none; }
+.b5-mode-progress li { min-width: 0; margin: 0; padding: .4rem .3rem; border: 1px solid var(--line-2); border-radius: 5px; color: var(--muted); font: .74rem/1.45 var(--sans); }
+.b5-mode-progress .done { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.b5-mode-progress .now { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); outline: 1px solid var(--accent); }
+.b5-mode-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.b5-mode-facts dd { overflow-wrap: anywhere; }
+.b5-byte-track { padding: .6rem; border: 1px solid var(--line-2); border-radius: 6px; font: .78rem/1.5 var(--sans); }
+.b5-byte-track > div { height: .8rem; margin: .4rem 0 .2rem; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 3px; overflow: hidden; }
+.b5-byte-track i { display: block; height: 100%; background: var(--accent); }
+.b5-byte-track small { display: flex; justify-content: space-between; color: var(--muted); }
+figure.fig:has(> .teaching-svg.wide) { overflow-x: auto; overscroll-behavior-x: contain; }
+figure.fig > .teaching-svg.wide { min-width: 660px; max-height: none; }
+
 @media screen and (max-width: 640px) {
+  .b5-mode-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  figure.fig:has(> .teaching-svg.wide)::before { content: "Vuốt ngang để xem toàn bộ hình →"; display: block; position: sticky; left: 0; margin-bottom: .6rem; color: var(--muted); font: .72rem/1.4 var(--sans); }
   .b5-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .b5-hs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .b5-hs .b5-regs { grid-column: 1 / -1; grid-row: 2; }
@@ -126,6 +142,7 @@
 .teaching-svg .b5-cylinder { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5 4; }
 .teaching-svg .bus-line.thin { stroke-width: 3; }
 .teaching-svg .b5-wait-bar { fill: var(--chance-soft); stroke: var(--chance); stroke-width: 1.2; }
+.teaching-svg .b5-storage { fill: var(--surface-2); stroke: var(--ink-2); stroke-width: 1.3; }
 
 /* Thanh thời gian truy cập */
 .b5-timebar { display: flex; min-height: 2.6rem; border-radius: 8px; overflow: hidden; font: .8rem/1.3 var(--sans); }

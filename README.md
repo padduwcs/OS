@@ -16,6 +16,8 @@ Bài giảng Hệ điều hành bằng tiếng Việt cho người mới bắt �
 
 Mỗi buổi đi từ một tình huống cụ thể, đặt vấn đề trước khi đưa ra cơ chế, và giữ tên chương, tên mục cùng thuật ngữ gốc của giáo trình kèm chú thích tiếng Việt. Trang có hình minh họa, mô phỏng từng bước với câu hỏi “Đoán trước”, bài tập tự kiểm tra có lời giải và bảng thuật ngữ Anh–Việt.
 
+Buổi 5 có 6 mô phỏng, 21 bài tập có lời giải và 130 thuật ngữ. Phần RAID lần theo từng lượt đọc/ghi để cập nhật parity; phần I/O phân biệt trạng thái luồng, yêu cầu đang giữ và số byte thực nhận. [Bảng đối chiếu và kết quả kiểm tra Buổi 5](docs/buoi-5-audit.txt) ghi 64 mục/tiểu mục của Chapter 11–12 cùng phạm vi các ví dụ.
+
 Buổi 6 có 8 mô phỏng, 17 bài tập có lời giải và 102 thuật ngữ. Phần cấp phát đi từ liên tục tới liên kết, FAT và chỉ mục; phần quản lý chỗ trống có ví dụ cùng mô phỏng chuyển nhóm trong grouping. [Bảng đối chiếu giáo trình và kết quả kiểm tra](docs/buoi-6-audit.txt) ghi chi tiết 74 mục/tiểu mục của Chapter 13–15 cùng các giả định của mô phỏng.
 
 Trang dùng HTML, CSS và JavaScript thuần. Để xem bản cục bộ, mở `index.html` trong trình duyệt. GitHub Pages phục vụ các tệp ở thư mục gốc nhánh `main`. Giao diện dựa trên [CSAI](https://github.com/padduwcs/CSAI).
