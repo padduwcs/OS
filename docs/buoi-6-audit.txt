@@ -1,0 +1,155 @@
+BUỔI 6 — ĐỐI CHIẾU GIÁO TRÌNH VÀ KIỂM TRA
+Ngày: 30/11/2026 (Asia/Bangkok)
+
+Nguồn: Operating System Concepts, 10th Edition, Wiley, 2018.
+Mục lục chi tiết và nội dung được trích trực tiếp từ PDF cục bộ bằng PyMuPDF.
+Không đưa PDF hoặc phần trích nguyên văn lên repository.
+
+KẾT QUẢ ĐỐI CHIẾU
+74/74 mục và tiểu mục: 24 mục chính, 50 tiểu mục; giữ đúng tên và thứ tự.
+Chapter 13: 6 mục chính + 18 tiểu mục.
+Chapter 14: 9 mục chính + 20 tiểu mục.
+Chapter 15: 9 mục chính + 12 tiểu mục.
+Các mục Summary riêng của ba chương cũng được giữ trong bài.
+
+Những nhóm dễ bị bỏ sót đã được kiểm tra và giảng trong bài:
+- Thuộc tính mở tệp, khóa vùng, shared/exclusive, mandatory/advisory;
+  file types, magic number, cấu trúc tệp, đóng gói và phân mảnh trong.
+- Truy cập theo chỉ mục nội dung (ISAM) khác chỉ mục cấp phát khối;
+  search path, năm cấu trúc thư mục, liên kết treo và chu trình.
+- ACL, quyền thư mục, mật khẩu/mã hóa; ánh xạ chia sẻ/riêng và Windows API.
+- Cấu trúc trên ổ/RAM, hai mức bảng mở; danh sách và bảng băm thư mục.
+- Extent, cluster, FAT, ba cách mở rộng chỉ mục, inode kết hợp, chi phí cache.
+- Bit vector, linked list, grouping, counting, space maps, TRIM.
+- Metadata, độ rộng con trỏ, bảng động; cache thống nhất, free-behind,
+  read-ahead, ghi đồng bộ/bất đồng bộ và giới hạn khi cache đầy.
+- Consistency checking, journaling/commit/redo, cập nhật qua khối mới,
+  full/incremental backup, WAFL, snapshot, clone, replication và khung APFS.
+- Hệ tệp đặc dụng, mount/unmount, raw/cooked partition, bootstrap,
+  UID/GID, VFS và bốn loại đối tượng Linux VFS.
+- Client/server, dịch vụ thông tin phân tán, failure modes, ba ngữ nghĩa
+  chia sẻ; đủ năm tiểu mục NFS, cache và mount không có tính bắc cầu.
+
+Các mốc số liệu đã đối chiếu:
+- Tệp 1.949 byte, khối 512 byte -> 4 khối, thừa 99 byte (tr. 539).
+- Bản ghi UPC 16 byte, khối 1.024 byte -> 64 bản ghi (tr. 541).
+- Chuỗi 9 -> 16 -> 1 -> 10 -> 25; 4/512 = khoảng 0,78% (tr. 573–574).
+- Khối 4.096 byte, con trỏ 4 byte -> 1.024 mục; hai cấp -> 4 GiB;
+  12 con trỏ trực tiếp -> 48 KiB (tr. 575–577).
+- 1 TiB / 4 KiB = 2^28 khối -> bitmap 32 MiB (tr. 579).
+- Ví dụ riêng: 10.000 byte -> 3 khối, thừa 2.288 byte;
+  phần cấp phát cho tệp tăng tới 20.000 byte -> 5 khối.
+
+Hai ghi chú ngoài phần trình bày của sách có nguồn gốc trực tiếp:
+- Java SE 8 FileChannel: tham số lock(position, size, shared) dùng size.
+  https://docs.oracle.com/javase/8/docs/api/java/nio/channels/FileChannel.html
+- RFC 1813: WRITE/COMMIT và FSINFO của NFSv3; không coi 8 KiB hoặc
+  mọi WRITE đồng bộ là giới hạn/bảo đảm chung của NFSv3.
+  https://www.rfc-editor.org/rfc/rfc1813
+
+KIỂM TRA KỸ THUẬT
+Chrome 158.0.8127.89 qua Playwright, executable theo yêu cầu.
+92 lượt = 23 cấu hình mô phỏng x 2 bề rộng x 2 giao diện.
+520 lần Bước tiếp; kiểm tra kết quả cuối theo từng cấu hình.
+Kiểm tra Bước trước, Bước tiếp, Làm lại, phát tự động tới hết và đổi tình huống.
+Kiểm tra bổ sung dừng/phát và đổi tình huống trong lúc phát ở cả 7 mô phỏng.
+Không có lỗi JavaScript, console hoặc tài nguyên HTTP trong lượt cuối.
+Không cuộn ngang trang ở 1280px/390px, cả sáng/tối và khi mở mọi details.
+Hình rộng cuộn trong khung; có chỉ dẫn vuốt ngang trên điện thoại.
+HTML cân bằng; không ID trùng; không liên kết cục bộ hỏng ở Buổi 6,
+Buổi 5 và index; mọi h3 Buổi 6 có trong mục lục.
+Đã kiểm tra menu di động, nút giao diện và mở/khôi phục details khi in.
+66 ảnh kiểm tra cuối được lưu cục bộ; đã xem sáng/tối, desktop/mobile,
+và phần bên phải của hình rộng. Đã sửa hai chỗ đường vẽ chạm nhãn.
+5 hình SVG, 7 mô phỏng, 17 bài tập có lời giải, 102 thuật ngữ sắp theo English.
+Không có đoạn p nào vượt 160 từ (đếm theo khoảng trắng).
+
+PHẠM VI VÀ NHỮNG CHỖ NÊN XEM KỸ
+- Mô phỏng bảng mở dùng hai lần open độc lập, không đồng nhất với dup/fork.
+- Chi phí cấp phát đếm I/O khối theo giả định cache, chưa đếm mở tệp.
+- Mô phỏng nhật ký là redo metadata, chỉ áp dụng sau commit bền vững;
+  không mô phỏng độ bền của byte nội dung hoặc lỗi ghi xé.
+- Snapshot rút cây metadata thành các con trỏ dữ liệu, không phải bố trí
+  WAFL đầy đủ. Khối B-prime mới ghi được giữ chờ công bố.
+- Phần NFS giữ phạm vi NFSv3/Solaris của sách; các mốc cache là ví dụ
+  triển khai, không phải cấu hình hiện hành hoặc bảo đảm mọi phiên bản.
+- Buổi 7 chưa có tệp nên điều hướng tiếp dẫn tới lộ trình ở trang chủ.
+
+ĐỐI CHIẾU TỪNG MỤC
+Trang in là số trong sách; trang PDF là số 1-based của trình xem.
+Mỗi dòng: tên gốc | trang in | trang PDF | liên kết trong repository.
+
+13.1 File Concept | 529 | 659 | ../buoi-6.html#khai-niem-tep
+13.1.1 File Attributes | 530 | 660 | ../buoi-6.html#thuoc-tinh-tep
+13.1.2 File Operations | 532 | 662 | ../buoi-6.html#thao-tac-tep
+13.1.3 File Types | 536 | 666 | ../buoi-6.html#loai-tep
+13.1.4 File Structure | 537 | 667 | ../buoi-6.html#cau-truc-tep
+13.1.5 Internal File Structure | 538 | 668 | ../buoi-6.html#cau-truc-khoi
+13.2 Access Methods | 539 | 669 | ../buoi-6.html#cach-truy-cap
+13.2.1 Sequential Access | 539 | 669 | ../buoi-6.html#tuan-tu
+13.2.2 Direct Access | 539 | 669 | ../buoi-6.html#truc-tiep
+13.2.3 Other Access Methods | 540 | 670 | ../buoi-6.html#truy-cap-chi-muc
+13.3 Directory Structure | 541 | 671 | ../buoi-6.html#cau-truc-thu-muc
+13.3.1 Single-Level Directory | 542 | 672 | ../buoi-6.html#thu-muc-mot-muc
+13.3.2 Two-Level Directory | 543 | 673 | ../buoi-6.html#thu-muc-hai-muc
+13.3.3 Tree-Structured Directories | 545 | 675 | ../buoi-6.html#thu-muc-cay
+13.3.4 Acyclic-Graph Directories | 547 | 677 | ../buoi-6.html#thu-muc-khong-chu-trinh
+13.3.5 General Graph Directory | 549 | 679 | ../buoi-6.html#thu-muc-do-thi
+13.4 Protection | 550 | 680 | ../buoi-6.html#bao-ve-tep
+13.4.1 Types of Access | 551 | 681 | ../buoi-6.html#kieu-quyen
+13.4.2 Access Control | 552 | 682 | ../buoi-6.html#kiem-soat-quyen
+13.4.3 Other Protection Approaches | 554 | 684 | ../buoi-6.html#bao-ve-khac
+13.5 Memory-Mapped Files | 555 | 685 | ../buoi-6.html#anh-xa-tep
+13.5.1 Basic Mechanism | 555 | 685 | ../buoi-6.html#co-che-mmap
+13.5.2 Shared Memory in the Windows API | 556 | 686 | ../buoi-6.html#windows-mapping
+13.6 Summary | 560 | 690 | ../buoi-6.html#tong-ket-13
+14.1 File-System Structure | 564 | 695 | ../buoi-6.html#phan-lop-tep
+14.2 File-System Operations | 566 | 697 | ../buoi-6.html#hoat-dong-tep
+14.2.1 Overview | 566 | 697 | ../buoi-6.html#cau-truc-tren-o
+14.2.2 Usage | 568 | 699 | ../buoi-6.html#su-dung-tep
+14.3 Directory Implementation | 568 | 699 | ../buoi-6.html#cai-dat-thu-muc
+14.3.1 Linear List | 569 | 700 | ../buoi-6.html#danh-sach-thu-muc
+14.3.2 Hash Table | 570 | 701 | ../buoi-6.html#bam-thu-muc
+14.4 Allocation Methods | 570 | 701 | ../buoi-6.html#cap-phat-khoi
+14.4.1 Contiguous Allocation | 570 | 701 | ../buoi-6.html#cap-phat-lien-tuc-tep
+14.4.2 Linked Allocation | 573 | 704 | ../buoi-6.html#cap-phat-lien-ket
+14.4.3 Indexed Allocation | 575 | 706 | ../buoi-6.html#cap-phat-chi-muc
+14.4.4 Performance | 577 | 708 | ../buoi-6.html#chi-phi-cap-phat
+14.5 Free-Space Management | 578 | 709 | ../buoi-6.html#khong-gian-trong
+14.5.1 Bit Vector | 579 | 710 | ../buoi-6.html#bitmap-tep
+14.5.2 Linked List | 579 | 710 | ../buoi-6.html#chuoi-khoi-trong
+14.5.3 Grouping | 580 | 711 | ../buoi-6.html#gom-nhom-khoi
+14.5.4 Counting | 580 | 711 | ../buoi-6.html#dem-doan-trong
+14.5.5 Space Maps | 581 | 712 | ../buoi-6.html#space-maps
+14.5.6 TRIMing Unused Blocks | 581 | 712 | ../buoi-6.html#trim-tep
+14.6 Efficiency and Performance | 582 | 713 | ../buoi-6.html#hieu-nang-tep
+14.6.1 Efficiency | 582 | 713 | ../buoi-6.html#hieu-qua-dung-luong
+14.6.2 Performance | 583 | 714 | ../buoi-6.html#cache-va-hieu-nang
+14.7 Recovery | 586 | 717 | ../buoi-6.html#phuc-hoi-tep
+14.7.1 Consistency Checking | 586 | 717 | ../buoi-6.html#kiem-tra-nhat-quan
+14.7.2 Log-Structured File Systems | 587 | 718 | ../buoi-6.html#nhat-ky-tep
+14.7.3 Other Solutions | 588 | 719 | ../buoi-6.html#phuc-hoi-khac
+14.7.4 Backup and Restore | 588 | 719 | ../buoi-6.html#sao-luu-khoi-phuc
+14.8 Example: The WAFL File System | 589 | 720 | ../buoi-6.html#wafl
+14.9 Summary | 593 | 724 | ../buoi-6.html#tong-ket-14
+15.1 File Systems | 597 | 730 | ../buoi-6.html#nhieu-he-tep
+15.2 File-System Mounting | 598 | 731 | ../buoi-6.html#gan-he-tep
+15.3 Partitions and Mounting | 601 | 734 | ../buoi-6.html#phan-vung-va-mount
+15.4 File Sharing | 602 | 735 | ../buoi-6.html#chia-se-tep
+15.4.1 Multiple Users | 602 | 735 | ../buoi-6.html#nhieu-nguoi-dung
+15.5 Virtual File Systems | 603 | 736 | ../buoi-6.html#vfs
+15.6 Remote File Systems | 605 | 738 | ../buoi-6.html#he-tep-tu-xa
+15.6.1 The Client–Server Model | 606 | 739 | ../buoi-6.html#client-server
+15.6.2 Distributed Information Systems | 607 | 740 | ../buoi-6.html#dich-vu-thong-tin
+15.6.3 Failure Modes | 607 | 740 | ../buoi-6.html#loi-tu-xa
+15.7 Consistency Semantics | 608 | 741 | ../buoi-6.html#ngu-nghia-nhat-quan
+15.7.1 UNIX Semantics | 609 | 742 | ../buoi-6.html#unix-semantics
+15.7.2 Session Semantics | 609 | 742 | ../buoi-6.html#session-semantics
+15.7.3 Immutable-Shared-Files Semantics | 609 | 742 | ../buoi-6.html#immutable-semantics
+15.8 NFS | 610 | 743 | ../buoi-6.html#nfs
+15.8.1 Overview | 610 | 743 | ../buoi-6.html#nfs-overview
+15.8.2 The Mount Protocol | 612 | 745 | ../buoi-6.html#nfs-mount
+15.8.3 The NFS Protocol | 612 | 745 | ../buoi-6.html#nfs-protocol
+15.8.4 Path-Name Translation | 614 | 747 | ../buoi-6.html#nfs-path
+15.8.5 Remote Operations | 615 | 748 | ../buoi-6.html#nfs-remote
+15.9 Summary | 615 | 748 | ../buoi-6.html#tong-ket-15

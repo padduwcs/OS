@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Buổi 6 Hệ điều hành: hiểu tệp, thư mục, cấp phát khối, phục hồi, mount, VFS và NFS qua Chapter 13–15, với mô phỏng từng bước và bài tập có lời giải.">
+  <title>Buổi 6 · File-System Interface, Implementation &amp; Internals · OS</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/buoi-6.css">
+  <script defer src="assets/site.js"></script>
+  <script defer src="assets/lab.js"></script>
+  <script defer src="assets/buoi-6.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="skip" href="#main">Đến nội dung</a>
+    <button class="icon-btn side-btn" type="button" title="Mục lục" aria-label="Ẩn hoặc hiện mục lục" aria-controls="sidebar" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
+    <a class="brand" href="index.html">OS</a>
+    <span class="crumb">Buổi 6 · File-System Interface, Implementation &amp; Internals</span>
+    <span class="spacer"></span>
+    <button class="icon-btn print-btn" type="button" title="In bài" aria-label="In bài" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><rect x="7" y="14" width="10" height="6"/></svg></button>
+    <button class="icon-btn theme-btn" type="button" title="Giao diện sáng/tối" aria-label="Đổi giao diện sáng/tối" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    <div class="progress" aria-hidden="true"></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav aria-label="Mục lục buổi học">
+        <div class="nav-chapter">
+          <a class="nav-chapter-title" href="#chuong-13">Chapter 13 · File-System Interface</a>
+          <div class="toc">
+            <a href="#khai-niem-tep">13.1 · File Concept</a>
+            <a href="#cach-truy-cap">13.2 · Access Methods</a>
+            <a href="#cau-truc-thu-muc">13.3 · Directory Structure</a>
+            <a href="#bao-ve-tep">13.4 · Protection</a>
+            <a href="#anh-xa-tep">13.5 · Memory-Mapped Files</a>
+            <a href="#tong-ket-13">13.6 · Summary</a>
+          </div>
+        </div>
+        <div class="nav-chapter">
+          <a class="nav-chapter-title" href="#chuong-14">Chapter 14 · File-System Implementation</a>
+          <div class="toc">
+            <a href="#phan-lop-tep">14.1 · File-System Structure</a>
+            <a href="#hoat-dong-tep">14.2 · File-System Operations</a>
+            <a href="#cai-dat-thu-muc">14.3 · Directory Implementation</a>
+            <a href="#cap-phat-khoi">14.4 · Allocation Methods</a>
+            <a href="#khong-gian-trong">14.5 · Free-Space Management</a>
+            <a href="#hieu-nang-tep">14.6 · Efficiency and Performance</a>
+            <a href="#phuc-hoi-tep">14.7 · Recovery</a>
+            <a href="#wafl">14.8 · Example: The WAFL File System</a>
+            <a href="#tong-ket-14">14.9 · Summary</a>
+          </div>
+        </div>
+        <div class="nav-chapter">
+          <a class="nav-chapter-title" href="#chuong-15">Chapter 15 · File-System Internals</a>
+          <div class="toc">
+            <a href="#nhieu-he-tep">15.1 · File Systems</a>
+            <a href="#gan-he-tep">15.2 · File-System Mounting</a>
+            <a href="#phan-vung-va-mount">15.3 · Partitions and Mounting</a>
+            <a href="#chia-se-tep">15.4 · File Sharing</a>
+            <a href="#vfs">15.5 · Virtual File Systems</a>
+            <a href="#he-tep-tu-xa">15.6 · Remote File Systems</a>
+            <a href="#ngu-nghia-nhat-quan">15.7 · Consistency Semantics</a>
+            <a href="#nfs">15.8 · NFS</a>
+            <a href="#tong-ket-15">15.9 · Summary</a>
+          </div>
+        </div>
+        <div class="nav-chapter">
+          <a class="nav-chapter-title" href="#ghi-nho">Summary &amp; Review</a>
+          <div class="toc"><a href="#tu-kiem-tra">Practice Exercises</a><a href="#thuat-ngu">Glossary</a><a href="#giao-trinh">Textbook Reference</a></div>
+        </div>
+      </nav>
+    </aside>
+    <main class="page" id="main" tabindex="-1"><article class="content">
+      <header class="hero">
+        <div class="eyebrow">Buổi 6 · Chapter 13–15</div>
+        <h1>File-System Interface, Implementation &amp; Internals</h1>
+        <p class="title-vi">Giao diện, cài đặt và tổ chức bên trong hệ thống tệp</p>
+        <p class="lead">Bạn lưu một tài liệu, đổi tên nó, rồi mở lại sau khi khởi động máy. Điều gì giữ cho cái tên ấy vẫn dẫn tới đúng dữ liệu, dù dữ liệu nằm rải rác trên ổ? Khi hai người cùng sửa tài liệu, họ nhìn thấy thay đổi của nhau lúc nào? Nếu mất điện giữa lần lưu, hệ điều hành làm sao tìm lại một trạng thái hợp lệ? Buổi học này nối các thao tác quen thuộc ấy với những cấu trúc và cơ chế thực sự giữ dữ liệu của bạn.</p>
+        <p>Ở <a href="buoi-5.html#vong-doi-io">Buổi 5, mục 12.5</a>, ta đã theo yêu cầu I/O tới thiết bị; giờ cần tìm hiểu ai biến tên tệp thành những khối mà thiết bị đọc được. Chapter 13 đứng về phía người sử dụng: tệp, thư mục, quyền truy cập và ánh xạ vào bộ nhớ. Chapter 14 đi xuống phần cài đặt: tìm dữ liệu, cấp chỗ trống, tăng tốc và phục hồi. Chapter 15 ghép nhiều hệ thống tệp thành một không gian tên, rồi mở rộng việc chia sẻ qua mạng.</p>
+        <p class="reading-cue">Xuyên suốt buổi học, An sửa <code>/home/an/OS/baocao.txt</code>, chia sẻ với Bình, sao lưu sang USB rồi đặt tài liệu trên máy chủ của nhóm. Ta bắt đầu bằng một tệp 10.000 byte và khối 4 KiB; những ví dụ dùng kích thước khác đều ghi rõ. Hãy luôn phân biệt ba câu hỏi: “tên nào?”, “khối nào?” và “phiên bản nào?”.</p>
+        <div class="meta">
+          <div><h4>Sau buổi này, bạn giải thích được</h4><ul><li>Vì sao tên, định danh, lần mở và nội dung tệp là những thứ khác nhau.</li><li>Cách tra đường dẫn, cấp khối, theo dõi chỗ trống và tính chi phí I/O.</li><li>Cache, journaling, snapshot giải quyết những vấn đề nào.</li><li>Mount, VFS và NFS nối nhiều hệ thống tệp; người khác thấy sửa đổi khi nào.</li></ul></div>
+          <div><h4>Cần biết trước</h4><p>Địa chỉ ảo, lỗi trang và chia sẻ khung ở Buổi 4; khối logic, SSD, cache và đường đi I/O ở Buổi 5. Biết mảng, con trỏ, danh sách liên kết và lũy thừa của 2.</p></div>
+          <div><h4>Cách học với mô phỏng</h4><p>Trả lời khung “Đoán trước” rồi mới bấm bước tiếp. Khi một thao tác kết thúc, hãy tự hỏi phần nào vừa đổi trên RAM, phần nào đã đổi trên ổ và ai có thể quan sát được thay đổi đó.</p></div>
+        </div>
+      </header>
+
+      <section aria-labelledby="chuong-13">
+        <h2 id="chuong-13"><span class="sec">13</span><span>File-System Interface <span class="vi">Giao diện hệ thống tệp</span></span></h2>
+        <p>Trước khi thiết kế nơi cất dữ liệu, cần xác định lời hứa dành cho người dùng. Chương này xây nên cách nhìn một tài liệu như một đối tượng có tên, có thao tác và có quyền truy cập, rồi tổ chức nhiều đối tượng thành thư mục. Từ đó ta mới có ngôn ngữ để nói về chia sẻ và cách dùng tệp qua bộ nhớ. Những gì chương này mô tả là giao diện; ổ cứng hay SSD cụ thể sẽ được che ở phía dưới.</p>
+
+        <h3 id="khai-niem-tep">13.1 · File Concept <span class="vi">Khái niệm tệp</span></h3>
+        <p>Muốn lưu báo cáo, An không muốn nhớ “dữ liệu nằm ở khối 80, 21 và 95”. Các số ấy thay đổi khi sao chép sang USB, còn báo cáo vẫn là báo cáo. Hệ điều hành vì vậy cung cấp <dfn>tệp</dfn> (<span class="en">file</span>): một tập thông tin liên quan, có tên, được nhìn như một đơn vị lưu trữ logic. Nội dung có thể là văn bản, ảnh, chương trình hoặc các bản ghi. Ý nghĩa của các byte do bên tạo và sử dụng tệp quyết định; nhiệm vụ của hệ điều hành là giữ và truy xuất chúng theo giao diện đã hứa.</p>
+
+        <h4 id="thuoc-tinh-tep">13.1.1 · File Attributes <span class="vi">Thuộc tính tệp</span></h4>
+        <p>Cái tên thuận tiện cho An nhưng chưa đủ cho kernel: An có thể đổi tên mà vẫn muốn giữ nguyên tài liệu. Một <dfn>định danh</dfn> (<span class="en">identifier</span>) đánh dấu đối tượng bên trong hệ thống tệp, còn <dfn>thuộc tính tệp</dfn> (<span class="en">file attributes</span>) mô tả nó. Thư mục thường giữ cặp tên–định danh, rồi định danh dẫn tới các thuộc tính còn lại. Chẳng hạn <code>baocao.txt → 42</code> vẫn có thể đổi thành <code>nop.txt → 42</code>; ngược lại, chép sang USB tạo một đối tượng khác, dù tên và 10.000 byte nội dung giống hệt.</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Thuộc tính thường gặp; giá trị là ví dụ của bài giảng.</caption><thead><tr><th scope="col">Thuộc tính</th><th scope="col">Nó trả lời gì?</th><th scope="col">Ví dụ</th></tr></thead><tbody>
+          <tr><td>Name, identifier</td><td>Người gọi dùng tên nào; hệ thống nhận ra đối tượng nào?</td><td><code>baocao.txt</code>, số 42</td></tr>
+          <tr><td>Type, location</td><td>Loại đối tượng; tìm nội dung ở đâu?</td><td>Tệp thường; ánh xạ tới khối 80, 21, 95</td></tr>
+          <tr><td>Size, protection</td><td>Dài bao nhiêu; ai được làm gì?</td><td>10.000 byte; An sửa, nhóm đọc</td></tr>
+          <tr><td>Timestamps, user identification</td><td>Ai sở hữu; được tạo, sửa và truy cập khi nào?</td><td>UID của An; các mốc thời gian riêng</td></tr>
+          <tr><td>Extended attributes</td><td>Thông tin bổ sung nào cần lưu?</td><td>Mã hóa ký tự, thuộc tính an ninh hoặc checksum nếu hệ tệp hỗ trợ</td></tr>
+        </tbody></table></div>
+
+        <h4 id="thao-tac-tep">13.1.2 · File Operations <span class="vi">Các thao tác trên tệp</span></h4>
+        <p>Từ đối tượng có thuộc tính, ta cần các thao tác đủ để sử dụng nó. <code>create</code> cấp một mô tả và thêm tên vào thư mục; <code>open</code> tìm đối tượng, kiểm tra kiểu truy cập xin dùng và trả một <dfn>thẻ truy cập tệp</dfn> (<span class="en">file handle</span>). Nhờ vậy các lần đọc tiếp theo không phải tra lại cả đường dẫn. Trên giao diện UNIX, thẻ thường là một số nguyên gọi là <dfn>bộ mô tả tệp</dfn> (<span class="en">file descriptor</span>). Số 3 chỉ có nghĩa trong bảng của tiến trình nhận nó, không phải “tệp số 3 trên ổ”.</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Bảy thao tác cơ bản trong §13.1.2 và thao tác kết thúc lần sử dụng.</caption><thead><tr><th scope="col">Thao tác</th><th scope="col">Điều thay đổi</th><th scope="col">Ví dụ</th></tr></thead><tbody>
+          <tr><td>Create</td><td>Tạo đối tượng và tên; có thể chưa cấp khối dữ liệu cho tệp rỗng</td><td>Tạo <code>nhap.txt</code>, độ dài 0</td></tr>
+          <tr><td>Open</td><td>Tạo trạng thái của một lần sử dụng</td><td><code>open(..., read-only)</code> trả 3</td></tr>
+          <tr><td>Read, write</td><td>Chuyển dữ liệu, cập nhật vị trí hiện tại và có thể cả độ dài</td><td>Đọc 100 byte từ vị trí 0, vị trí mới là 100</td></tr>
+          <tr><td>Reposition / seek</td><td>Đổi vị trí cho thao tác tiếp; bản thân nó không cần chuyển dữ liệu</td><td>Đặt vị trí về 8.192</td></tr>
+          <tr><td>Delete</td><td>Gỡ tên; thu hồi đối tượng khi không còn tham chiếu cần giữ</td><td>Xóa một tên chưa chắc xóa ngay dữ liệu dùng chung</td></tr>
+          <tr><td>Truncate</td><td>Giữ đối tượng nhưng cắt nội dung và độ dài</td><td>Đưa 10.000 byte về 0 byte</td></tr>
+          <tr><td>Close</td><td>Trả thẻ và giảm số lần đang mở</td><td>Tiến trình không được tiếp tục dùng thẻ 3 đã đóng</td></tr>
+        </tbody></table></div>
+        <p>Sau khi mở, hệ thống phải nhớ <dfn>con trỏ vị trí tệp</dfn> (<span class="en">file pointer</span>), quyền của lần mở, vị trí dữ liệu và số lần đang mở. Hai tiến trình mở độc lập cùng tài liệu có thể cùng ở vị trí 0; An đọc 100 byte không buộc Bình nhảy theo. Mô hình giáo trình tách bảng theo tiến trình khỏi bảng dùng chung toàn hệ thống. <code>append</code>, đổi tên, lấy hoặc đặt thuộc tính bổ sung các thao tác cơ bản; sao chép thì kết hợp tạo tệp đích, đọc nguồn và ghi đích.</p>
+        <p>Khi hai chương trình cùng sửa báo cáo, việc cùng tìm được tệp chưa bảo đảm chúng phối hợp đúng. <dfn>Khóa tệp</dfn> (<span class="en">file lock</span>) có thể khóa cả tệp hoặc một vùng: <dfn>khóa chia sẻ</dfn> (<span class="en">shared lock</span>) cho nhiều bên đọc, <dfn>khóa độc quyền</dfn> (<span class="en">exclusive lock</span>) cho một bên sửa. Với <dfn>khóa bắt buộc</dfn> (<span class="en">mandatory locking</span>), hệ thống chặn truy cập xung đột; với <dfn>khóa khuyến nghị</dfn> (<span class="en">advisory locking</span>), các chương trình phải cùng tuân thủ giao thức. Khóa vùng 0–99 không bảo vệ vùng 100–199, và lấy hai khóa theo thứ tự ngược nhau vẫn có thể gây bế tắc.</p>
+        <details class="deep"><summary>Đọc thêm · hai mức bảng, khóa vùng và mô hình của sách</summary><div class="deep-body">
+          <p>Các bảng trong §13.1.2 và §14.2 là mô hình khái niệm. Trong UNIX, một lần mở có trạng thái riêng; các thẻ được nhân bản hoặc kế thừa có thể cùng trỏ tới trạng thái ấy và dùng chung độ lệch, còn hai lời gọi <code>open</code> độc lập thường có độ lệch riêng. Cần phân biệt số liên kết tên, số tham chiếu tới đối tượng mở và số tiến trình: chúng không phải cùng một bộ đếm. Bài học dùng hai lần mở độc lập để tránh nhập nhằng các trường hợp này.</p>
+          <p>Ví dụ Java của sách lấy <code>FileChannel</code> rồi xin <code>FileLock</code> trên một vùng, sau đó gọi <code>release()</code>. Đối chiếu thêm <a href="https://docs.oracle.com/javase/8/docs/api/java/nio/channels/FileChannel.html#lock-long-long-boolean-">tài liệu Java SE 8</a>, tham số thứ hai của <code>lock(position, size, shared)</code> là độ dài vùng, nên khóa 100 byte từ vị trí 200 dùng cặp 200 và 100. Giáo trình mô tả Windows thiên về khóa bắt buộc và UNIX thiên về khóa khuyến nghị; đây là bức tranh của ấn bản 2018, còn bảo đảm cụ thể phụ thuộc API, kiểu khóa và hệ thống tệp.</p>
+        </div></details>
+
+        <h4 id="loai-tep">13.1.3 · File Types <span class="vi">Kiểu tệp</span></h4>
+        <p>Khóa kiểm soát ai được dùng; kiểu tệp giúp biết nên dùng bằng chương trình nào. Phần mở rộng như <code>.txt</code>, <code>.c</code>, <code>.o</code>, <code>.exe</code>, <code>.zip</code> là một cách báo hiệu nội dung. Nhưng đổi <code>anh.jpg</code> thành <code>anh.txt</code> chỉ đổi tên, không biến dữ liệu ảnh thành văn bản. Một cách khác là đọc <dfn>số nhận dạng đầu tệp</dfn> (<span class="en">magic number</span>). Các tệp nhị phân có thể có dấu hiệu định dạng ở phần đầu; script có thể chỉ ra trình thông dịch. Không phải mọi tệp đều có dấu hiệu ấy, nên phải hiểu đây là các cách nhận dạng với mức bảo đảm khác nhau.</p>
+        <p>Sự phân công giữa hệ điều hành và ứng dụng cũng khác nhau. Trình biên dịch trông đợi mã nguồn, thư viện chứa các thủ tục, tệp đối tượng chứa mã chưa liên kết, còn tệp thực thi phải được loader hiểu. UNIX chủ yếu xem phần mở rộng là gợi ý; ứng dụng tự diễn giải dữ liệu. Trong ví dụ macOS của sách, thuộc tính kiểu và chương trình tạo còn tham gia việc chọn ứng dụng khi bấm đúp. Điều cần giữ lại là “tên gợi ý kiểu”, “nội dung đúng định dạng” và “được phép thực thi” là ba câu hỏi riêng.</p>
+
+        <h4 id="cau-truc-tep">13.1.4 · File Structure <span class="vi">Cấu trúc tệp</span></h4>
+        <p>Biết kiểu vẫn chưa quyết định ai phải hiểu cấu trúc bên trong. Hệ điều hành có thể cung cấp sẵn thao tác trên dòng hay bản ghi, nhưng mỗi cấu trúc mới lại đòi thêm mã và giới hạn ứng dụng. Chẳng hạn nếu hệ thống chỉ chấp nhận văn bản hoặc chương trình thực thi, dữ liệu đã mã hóa không hợp với loại nào. Cách linh hoạt là coi tệp thường như dãy byte và để trình soạn thảo hiểu dòng, trình xem ảnh hiểu điểm ảnh. Riêng tệp thực thi vẫn cần một cấu trúc mà loader đọc được để tìm đoạn mã và điểm bắt đầu.</p>
+
+        <h4 id="cau-truc-khoi">13.1.5 · Internal File Structure <span class="vi">Cấu trúc nội bộ của tệp</span></h4>
+        <p>Dãy byte thuận tiện cho ứng dụng nhưng thiết bị lại chuyển theo khối, nên cần đóng gói các bản ghi logic vào khối vật lý. Báo cáo 10.000 byte của An với khối 4.096 byte cần ba khối: hai khối đầy và 1.808 byte ở khối cuối. Phần cấp nhưng không dùng là 2.288 byte, gọi là <dfn>phân mảnh trong</dfn> (<span class="en">internal fragmentation</span>). Ví dụ nguyên gốc của sách dùng tệp 1.949 byte, khối 512 byte: bốn khối chứa 2.048 byte, thừa 99 byte. Kích thước cấp phát và kích thước nội dung vì vậy không đồng nhất.</p>
+        <figure class="fig" id="hinh-byte-khoi">
+          <svg class="teaching-svg wide" viewBox="0 0 660 244" role="img" aria-labelledby="byte-khoi-title">
+            <title id="byte-khoi-title">10.000 byte được chia thành ba khối, 2.288 byte cuối được cấp nhưng không chứa nội dung tệp</title>
+            <text x="12" y="23" class="t-b">Độ lệch byte trong tệp</text><path class="ln-ink" d="M20 47H638"/>
+            <text x="20" y="42">0</text><text x="221" y="42">4.096</text><text x="420" y="42">8.192</text><text x="535" y="42">10.000</text>
+            <rect class="nd-acc" x="20" y="60" width="198" height="45" rx="4"/><rect class="nd-acc" x="226" y="60" width="198" height="45" rx="4"/>
+            <rect class="nd-acc" x="432" y="60" width="87" height="45" rx="4"/><rect class="nd-ch" x="519" y="60" width="111" height="45" rx="4"/>
+            <text x="119" y="88" text-anchor="middle">4.096 byte</text><text x="325" y="88" text-anchor="middle">4.096 byte</text><text x="476" y="88" text-anchor="middle">1.808</text><text x="575" y="88" text-anchor="middle">thừa 2.288</text>
+            <path class="ln-acc" d="M119 109V148M325 109V148M476 109V148"/>
+            <rect class="nd-soft" x="20" y="150" width="198" height="44" rx="5"/><rect class="nd-soft" x="226" y="150" width="198" height="44" rx="5"/><rect class="nd-soft" x="432" y="150" width="198" height="44" rx="5"/>
+            <text x="119" y="177" text-anchor="middle">Khối logic 0 → khối ổ 80</text><text x="325" y="177" text-anchor="middle">Khối logic 1 → khối ổ 21</text><text x="531" y="177" text-anchor="middle">Khối logic 2 → khối ổ 95</text>
+            <text x="20" y="226" class="annotation">Khối logic liên tiếp; khối trên ổ có thể nằm rải rác. Độ dài vẫn là 10.000 byte.</text>
+          </svg>
+          <figcaption><b>Một tệp, hai hệ tọa độ.</b> Đọc byte 8.500 nghĩa là khối logic 2, lệch 308 byte; hệ thống tệp tiếp tục đổi khối logic 2 thành khối 95 trên ổ. Vùng vàng không làm tệp dài thêm và không được trả về như nội dung khi đọc qua cuối tệp.</figcaption>
+        </figure>
+        <p>Hình cho thấy hai phép chuyển khác nhau: chia độ lệch byte để tìm khối logic, rồi tra cấu trúc cấp phát để tìm khối trên thiết bị. Vì thế khối logic 0, 1, 2 không cần nằm ở ba địa chỉ thiết bị liên tiếp. Bản ghi ứng dụng cũng có thể đi qua ranh giới khối; hệ điều hành hoặc ứng dụng phải ghép lại đúng dữ liệu. Từ đây, câu hỏi tiếp theo là chương trình muốn đi qua các bản ghi ấy theo thứ tự nào, trước khi ta bàn chuyện đặt khối trên ổ.</p>
+
+        <h3 id="cach-truy-cap">13.2 · Access Methods <span class="vi">Các phương pháp truy cập</span></h3>
+        <p>Biết tệp được chia thành khối chưa cho biết cách dùng tốt nhất. Khi An đọc báo cáo từ đầu tới cuối, giữ một vị trí hiện tại là đủ. Khi ứng dụng tìm đúng bản ghi thứ một triệu, đọc tất cả bản ghi phía trước lại quá chậm. <dfn>Phương pháp truy cập</dfn> (<span class="en">access method</span>) mô tả những thao tác và thứ tự truy cập mà giao diện hỗ trợ. Nó nằm ở phía nhu cầu của chương trình; phương pháp cấp phát ở Chapter 14 nằm ở phía cách bố trí dữ liệu để thực hiện nhu cầu ấy.</p>
+
+        <h4 id="tuan-tu">13.2.1 · Sequential Access <span class="vi">Truy cập tuần tự</span></h4>
+        <p>Với <dfn>truy cập tuần tự</dfn> (<span class="en">sequential access</span>), chương trình lấy bản ghi kế tiếp rồi tự động tiến vị trí. Hãy coi báo cáo có các bản ghi cố định 100 byte: đọc bản ghi 0 đưa vị trí tới 100, đọc tiếp đưa tới 200. Có thể có thao tác quay về đầu hoặc bỏ qua một số bản ghi nếu hệ thống hỗ trợ. Mô hình này tự nhiên với băng từ, trình biên dịch và việc đọc toàn bộ văn bản. Điểm mạnh là ít trạng thái; điểm yếu là muốn tới một nơi xa có thể phải đi qua toàn bộ phần trước.</p>
+
+        <h4 id="truc-tiep">13.2.2 · Direct Access <span class="vi">Truy cập trực tiếp</span></h4>
+        <p>Để tránh đoạn đường dài ấy, <dfn>truy cập trực tiếp</dfn> (<span class="en">direct access</span>, còn gọi là relative access) cho phép chỉ định số bản ghi hoặc khối tương đối trong tệp. Với bản ghi dài 100 byte và đánh số từ 0, bản ghi 37 bắt đầu ở byte 3.700. Chương trình có thể đọc 37, rồi 2, rồi ghi 91; hệ thống tự ánh xạ tới thiết bị. “Tương đối” rất quan trọng: số 37 không cho ứng dụng quyền đọc khối 37 của toàn ổ. Ta mô phỏng tuần tự trên giao diện trực tiếp bằng cách giữ biến vị trí và tăng nó sau mỗi lần đọc.</p>
+
+        <h4 id="truy-cap-chi-muc">13.2.3 · Other Access Methods <span class="vi">Các phương pháp truy cập khác</span></h4>
+        <p>Khi người dùng hỏi “mã sản phẩm này có giá bao nhiêu?”, họ chưa biết số bản ghi để truy cập trực tiếp. Một <dfn>chỉ mục</dfn> (<span class="en">index</span>) nối khóa tìm kiếm với nơi chứa bản ghi. Ví dụ sách dùng bản ghi gồm 10 chữ số mã UPC và 6 chữ số giá, dài 16 byte; khối 1.024 byte chứa 64 bản ghi. Chỉ mục lưu khóa đầu của mỗi khối; tìm nhị phân trong chỉ mục trên RAM xác định khối cần đọc. Khi chỉ mục cũng quá lớn, ta thêm cấp chỉ mục thay vì quét cả tệp dữ liệu.</p>
+        <p>ISAM của IBM kết hợp một chỉ mục chính, các khối chỉ mục thứ cấp và dữ liệu được sắp theo khóa. Nếu chỉ mục chính đã ở RAM, một lần đọc lấy chỉ mục thứ cấp và một lần nữa lấy khối dữ liệu có thể đủ tìm bản ghi. Đây là chỉ mục theo <em>nội dung bản ghi</em>; đừng nhầm với indexed allocation ở §14.4.3, nơi chỉ mục ánh xạ <em>số khối của tệp</em> tới khối trên ổ. Hai tầng giải quyết hai câu hỏi khác nhau, nên một cơ sở dữ liệu có thể sử dụng đồng thời cả hai.</p>
+
+        <h3 id="cau-truc-thu-muc">13.3 · Directory Structure <span class="vi">Cấu trúc thư mục</span></h3>
+        <p>Truy cập trực tiếp giúp tìm bên trong một tệp đã biết, nhưng An còn phải tìm đúng tệp giữa hàng nghìn tài liệu. <dfn>Thư mục</dfn> (<span class="en">directory</span>) là bảng ánh xạ tên tới mô tả tệp, được tổ chức để tìm, tạo, xóa, liệt kê và đổi tên. Hệ thống còn cần duyệt toàn bộ cấu trúc để sao lưu hoặc thống kê. Một danh sách tên duy nhất là khởi đầu dễ hiểu, nhưng càng nhiều người dùng và càng cần chia sẻ, cấu trúc thư mục càng phải giải quyết thêm xung đột tên, nhiều đường dẫn và vòng lặp.</p>
+
+        <h4 id="thu-muc-mot-muc">13.3.1 · Single-Level Directory <span class="vi">Thư mục một mức</span></h4>
+        <p>Cách đơn giản nhất là đặt tất cả tệp vào một thư mục. Khi An và Bình cùng tạo <code>baocao.txt</code>, hệ thống phải từ chối một tên hoặc buộc một người đổi tên, vì tên chỉ có nghĩa khi xác định được duy nhất một mục trong cùng thư mục. Ngay với một người, vài nghìn tên không được chia nhóm cũng khó tìm và khó nhớ. Giải pháp đặt tên thật dài chỉ trì hoãn rắc rối: nó không tạo được nhóm dự án và không cho mỗi người một khu vực riêng để quản lý tài liệu.</p>
+
+        <h4 id="thu-muc-hai-muc">13.3.2 · Two-Level Directory <span class="vi">Thư mục hai mức</span></h4>
+        <p>Để tách xung đột giữa người dùng, ta thêm <dfn>thư mục chủ</dfn> (<span class="en">master file directory, MFD</span>) dẫn tới <dfn>thư mục tệp người dùng</dfn> (<span class="en">user file directory, UFD</span>). An và Bình đều có thể có <code>baocao.txt</code>, vì hệ thống tra trong hai UFD khác nhau; muốn chỉ rõ tệp của Bình thì phải kèm tên người dùng. Tuy nhiên, mỗi người vẫn chưa chia được tệp thành các dự án con. Chia sẻ cũng bất tiện nếu cơ chế cố tình cô lập các UFD, và chương trình dùng chung cần một nơi tìm thống nhất.</p>
+        <p>Vấn đề chương trình dùng chung dẫn tới <dfn>đường tìm kiếm</dfn> (<span class="en">search path</span>): một dãy thư mục được thử khi tìm tên lệnh. Nhờ đó không cần chép cùng bộ công cụ vào thư mục của mọi người. Giáo trình cho ví dụ bộ tệp hệ thống 5 MB nhân 12 người thành 60 MB nếu mỗi người giữ một bản. Một nơi dùng chung tiết kiệm dung lượng, còn quy tắc tìm tên quyết định bản nào được chạy khi nhiều thư mục có cùng tên lệnh. Đường tìm kiếm lệnh vì vậy khác với đường dẫn của một tệp cụ thể.</p>
+
+        <h4 id="thu-muc-cay">13.3.3 · Tree-Structured Directories <span class="vi">Thư mục dạng cây</span></h4>
+        <p>Cho phép thư mục chứa thư mục con sẽ mở rộng hai mức thành một cây có độ sâu tùy nhu cầu. Trong cây, mỗi tệp có một đường từ gốc tới nó. <dfn>Đường dẫn tuyệt đối</dfn> (<span class="en">absolute path name</span>) của báo cáo là <code>/home/an/OS/baocao.txt</code>; nếu <dfn>thư mục hiện hành</dfn> (<span class="en">current directory</span>) là <code>/home/an</code> thì <dfn>đường dẫn tương đối</dfn> (<span class="en">relative path name</span>) là <code>OS/baocao.txt</code>. Cùng chuỗi tương đối có thể chỉ hai tệp khác nhau trong hai tiến trình có thư mục hiện hành khác nhau.</p>
+        <p>Cấu trúc cây còn buộc hệ thống chọn chính sách khi xóa thư mục không rỗng. Một cách chỉ cho xóa thư mục rỗng; người dùng phải gỡ con trước rồi mới gỡ cha. Cách khác cho phép công cụ duyệt xuống và xóa cả cây. Với thư mục có 3 thư mục con, mỗi thư mục chứa 10 tệp, một thao tác có thể tác động tới 30 tệp chứ không chỉ một cái tên. Đây là chính sách trên thao tác duyệt; bản thân cấu trúc cây chưa quyết định giao diện nên cho phép lựa chọn nào.</p>
+
+        <h4 id="thu-muc-khong-chu-trinh">13.3.4 · Acyclic-Graph Directories <span class="vi">Thư mục dạng đồ thị không chu trình</span></h4>
+        <p>Cây thuần túy không cho một đối tượng xuất hiện ở hai nhánh. Nhưng An muốn Bình thấy cùng báo cáo, thay vì một bản chép rồi dần lệch nhau. Một <dfn>liên kết cứng</dfn> (<span class="en">hard link</span>) thêm tên khác cho cùng đối tượng; <dfn>số liên kết</dfn> (<span class="en">link count</span>) tăng từ 1 lên 2. Xóa một tên giảm về 1 và giữ dữ liệu. Một <dfn>liên kết tượng trưng</dfn> (<span class="en">symbolic link</span>) thì chứa đường dẫn cần tra tiếp: nó có thể dẫn qua hệ thống tệp khác, nhưng sẽ bị treo nếu đích không còn tồn tại.</p>
+        <figure class="fig" id="hinh-lien-ket">
+          <svg class="teaching-svg wide" viewBox="0 0 660 250" role="img" aria-labelledby="lien-ket-title">
+            <title id="lien-ket-title">Hai tên liên kết cứng cùng chỉ inode 42, còn liên kết tượng trưng lưu đường dẫn tới một tên</title>
+            <defs><marker id="link-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" class="f-acc"/></marker></defs>
+            <text x="15" y="24" class="t-b">Các mục tên trong thư mục</text><text x="438" y="24" class="t-b">Đối tượng và dữ liệu</text>
+            <text x="20" y="64">An: baocao.txt → 42</text><text x="20" y="112">Nhóm: nop.txt → 42</text>
+            <path class="ln-acc" d="M235 60H340V78H435M235 108H365V87H437" marker-end="url(#link-arrow)"/>
+            <circle class="nd-acc" cx="473" cy="78" r="36"/><text x="473" y="74" text-anchor="middle">inode 42</text><text x="473" y="94" text-anchor="middle">2 tên</text>
+            <path class="ln-acc" d="M511 78H562" marker-end="url(#link-arrow)"/>
+            <path class="nd-ok" d="M572 40h52v63h-52z"/><path class="ln-ok" d="M582 57h31m-31 12h31m-31 12h22"/>
+            <text x="20" y="166">Bình: xem.txt → inode 77</text><path class="ln-acc" d="M235 162H276" marker-end="url(#link-arrow)"/>
+            <rect class="nd-violet" x="287" y="139" width="339" height="46" rx="5"/><text x="456" y="167" text-anchor="middle">Nội dung: /home/an/OS/baocao.txt</text>
+            <path class="ln-dash" d="M456 190V213H7V60H19" marker-end="url(#link-arrow)"/>
+            <text x="20" y="240" class="annotation">Symlink cần tra lại tên đích; xóa baocao.txt có thể làm nó treo dù nop.txt còn sống.</text>
+          </svg>
+          <figcaption><b>Chia sẻ khác với sao chép.</b> Hai mũi tên xanh hội tụ về một inode, nên sửa qua tên nào cũng sửa cùng dữ liệu. Hàng tím là một tệp liên kết riêng chứa chuỗi đường dẫn; nó không làm tăng số liên kết cứng của inode 42.</figcaption>
+        </figure>
+        <p>Trong hình, bỏ tên <code>baocao.txt</code> vẫn để <code>nop.txt</code> dẫn tới inode 42, nhưng liên kết của Bình tra đúng chuỗi cũ nên có thể thất bại. Khi duyệt để sao lưu, nhiều tên cùng đối tượng còn dễ bị đếm hai lần. Một đồ thị không chu trình cho phép chia sẻ mà vẫn giữ việc duyệt tương đối đơn giản; các hệ kiểu UNIX thường hạn chế hard link tới thư mục để tránh tạo vòng. Với tệp còn đang mở, việc thu hồi dữ liệu cũng phải đợi hết tham chiếu sử dụng, không chỉ xét tên.</p>
+
+        <h4 id="thu-muc-do-thi">13.3.5 · General Graph Directory <span class="vi">Thư mục dạng đồ thị tổng quát</span></h4>
+        <p>Nếu cho phép liên kết thư mục tự do, một nhánh có thể quay về tổ tiên, khiến thuật toán “đi hết các con” lặp vô hạn. Đánh dấu đối tượng đã thăm, bỏ qua liên kết khi duyệt hoặc giới hạn số lần đi theo liên kết giúp việc tìm kiếm kết thúc. Tuy nhiên, đếm tham chiếu không còn đủ thu hồi: A trỏ B và B trỏ A vẫn có số đếm dương dù không còn đường từ gốc tới chúng. <dfn>Thu gom rác</dfn> (<span class="en">garbage collection</span>) có thể đánh dấu phần còn tới được từ gốc rồi thu phần không được đánh dấu, nhưng quét cả ổ rất tốn kém.</p>
+
+        <h3 id="bao-ve-tep">13.4 · Protection <span class="vi">Bảo vệ tệp</span></h3>
+        <p>Liên kết giúp Bình tìm được báo cáo, nhưng “biết đường tới tệp” không nên đồng nghĩa với “được sửa tệp”. <dfn>Bảo vệ</dfn> (<span class="en">protection</span>) kiểm soát truy cập không đúng quyền, còn độ tin cậy đối phó mất dữ liệu do sự cố bằng những cơ chế khác. Khóa hết mọi người thì không cộng tác được; mở hết mọi quyền lại không giữ được tài liệu. Cần một chính sách cho biết chủ thể nào được thực hiện thao tác nào trên đối tượng nào, rồi một cơ chế kiểm tra chính sách mỗi khi yêu cầu cần được xét quyền.</p>
+
+        <h4 id="kieu-quyen">13.4.1 · Types of Access <span class="vi">Các kiểu truy cập</span></h4>
+        <p>Không nên gom mọi việc thành một quyền “dùng tệp”. Đọc, ghi đè, thực thi, thêm vào cuối, xóa, liệt kê tên và đổi thuộc tính có hậu quả khác nhau. An có thể cho Bình đọc bản nộp và cho dịch vụ nhật ký chỉ append, nhưng không cho dịch vụ ghi lại các dòng cũ. Những thao tác cao hơn như sao chép thường được công cụ thực hiện bằng các thao tác thấp hơn. Nếu đã cho đọc toàn bộ nội dung thì người có quyền đọc thường có thể sao chép nội dung ấy; giao diện ẩn nút “Copy” không thay được chính sách bảo vệ.</p>
+
+        <h4 id="kiem-soat-quyen">13.4.2 · Access Control <span class="vi">Kiểm soát truy cập</span></h4>
+        <p>Cách tổng quát là gắn một <dfn>danh sách kiểm soát truy cập</dfn> (<span class="en">access-control list, ACL</span>) cho mỗi đối tượng, ghi người dùng và quyền tương ứng. Danh sách cho từng người rất dài, nên hệ thống thường có các lớp <dfn>chủ sở hữu</dfn> (<span class="en">owner</span>), <dfn>nhóm</dfn> (<span class="en">group</span>) và người khác. Ví dụ <code>rw-r-----</code>, hay 640, cho An đọc và ghi, nhóm đọc, người khác không có quyền. Chín bit tóm được chính sách phổ biến; ACL bổ sung ngoại lệ, chẳng hạn chỉ cho một trợ giảng đọc đúng một chương thay vì thêm người đó vào nhóm của mọi chương.</p>
+        <p>Quyền của thư mục phải được xét riêng với quyền nội dung tệp. Trong mô hình UNIX, <code>r</code> cho liệt kê tên, <code>x</code> cho tìm hoặc đi qua thư mục; quyền thay đổi các mục tên gắn với thư mục chứa chúng. Có quyền đọc báo cáo nhưng không được đi qua thư mục cha thì vẫn không mở được bằng đường dẫn đó. Ngược lại, quyền sửa nội dung tệp không tự diễn tả quyền xóa tên. Một chính sách muốn “Bình sửa được nhưng không xóa được” vì vậy phải xem cả quyền tệp lẫn thư mục, thay vì chỉ đặt bit ghi ở tệp.</p>
+        <details class="deep"><summary>Đọc thêm · đọc bit quyền và phối hợp với ACL</summary><div class="deep-body">
+          <p>Mỗi bộ ba dùng trọng số <code>r=4</code>, <code>w=2</code>, <code>x=1</code>, nên <code>rwxr-x---</code> là 750. Ở tệp thường, <code>x</code> cho phép yêu cầu thực thi; nó không biến nội dung bất kỳ thành chương trình hợp lệ. Ở thư mục, <code>x</code> là quyền tìm/đi qua. Những ví dụ này bỏ qua quyền quản trị và các cơ chế bổ sung để tập trung vào cách đọc bit; khi xét một đường dẫn, phải kiểm tra từng thư mục liên quan.</p>
+          <p>Giáo trình minh họa giao diện ACL của Windows và Solaris, trong đó Solaris báo ACL bổ sung bằng dấu <code>+</code> sau chuỗi quyền. Khi ACL và các quyền tóm tắt tương tác, hệ thống cần quy tắc rõ về cách tính quyền hiệu lực. Không thể lấy một quy tắc ưu tiên của hệ này để suy ra mọi hệ khác. Điều cốt lõi là phân biệt chính sách được ghi với quyết định quyền cuối cùng mà cơ chế của hệ thống đó tính ra.</p>
+        </div></details>
+
+        <h4 id="bao-ve-khac">13.4.3 · Other Protection Approaches <span class="vi">Các cách bảo vệ khác</span></h4>
+        <p>Mật khẩu riêng cho từng tệp có vẻ đơn giản, nhưng với 200 tài liệu, An phải quản lý 200 bí mật hoặc dùng chung một bí mật khiến lộ một lần là mất cả nhóm. Đặt mật khẩu ở thư mục giảm số lượng nhưng làm quyền chia sẻ kém linh hoạt. Mã hóa tệp hay phân vùng còn giúp bảo vệ nội dung khi thiết bị bị lấy ra khỏi máy; lúc đó quản lý khóa trở thành trọng tâm. Dù chọn cách nào, tên và sự tồn tại của tệp cũng có thể là thông tin cần bảo vệ, nên không được bỏ qua quyền liệt kê thư mục.</p>
+
+        <h3 id="anh-xa-tep">13.5 · Memory-Mapped Files <span class="vi">Tệp được ánh xạ vào bộ nhớ</span></h3>
+        <p>Những mục trước coi mỗi lần dùng dữ liệu là một lời gọi đọc hoặc ghi. Nhưng nếu ứng dụng phải thường xuyên truy cập các vị trí trong báo cáo, ta có thể gắn một vùng địa chỉ ảo với nội dung tệp, gọi là <dfn>tệp ánh xạ bộ nhớ</dfn> (<span class="en">memory-mapped file</span>). Sau khi thiết lập ánh xạ, chương trình dùng phép đọc và ghi bộ nhớ, còn hệ thống bộ nhớ ảo lo việc đưa dữ liệu cần thiết vào RAM. Điều này thay cách truy cập và chia sẻ, chứ không biến thiết bị lưu trữ thành RAM hay làm mọi lần chạm dữ liệu đều miễn phí.</p>
+
+        <h4 id="co-che-mmap">13.5.1 · Basic Mechanism <span class="vi">Cơ chế cơ bản</span></h4>
+        <p>Giả sử trang có 4.096 byte và ánh xạ báo cáo bắt đầu tại địa chỉ ảo <code>0x400000</code>. Byte 5.000 nằm ở trang thứ hai, lệch 904 byte; địa chỉ ứng dụng dùng là <code>0x401388</code>. Nếu trang chưa có mặt, lần chạm đầu gây lỗi trang để nạp phần tương ứng của tệp. Những lần chạm tiếp theo vào trang đã có và được phép truy cập là thao tác bộ nhớ thông thường. Thiết lập ánh xạ cả một tệp lớn vì vậy không có nghĩa nạp toàn bộ tệp ngay lúc đó.</p>
+        <figure class="fig" id="hinh-mmap">
+          <svg class="teaching-svg wide" viewBox="0 0 660 235" role="img" aria-labelledby="mmap-title">
+            <title id="mmap-title">Hai không gian địa chỉ ảo khác nhau ánh xạ cùng một khung dữ liệu tệp; ghi vào RAM và ghi bền vững là hai sự kiện</title>
+            <text x="12" y="24" class="t-b">Tiến trình An</text><text x="244" y="24" class="t-b">RAM vật lý</text><text x="494" y="24" class="t-b">Tiến trình Bình</text>
+            <rect class="nd-soft" x="12" y="45" width="156" height="111" rx="6"/><path class="grid" d="M12 82H168M12 119H168"/>
+            <text x="90" y="69" text-anchor="middle">0x400000</text><text x="90" y="106" text-anchor="middle">0x401000</text><text x="90" y="143" text-anchor="middle">0x402000</text>
+            <rect class="nd-acc" x="245" y="82" width="170" height="55" rx="6"/><text x="330" y="105" text-anchor="middle">Khung 27: trang 1</text><text x="330" y="124" text-anchor="middle">byte 4.096–8.191</text>
+            <rect class="nd-soft" x="492" y="45" width="156" height="111" rx="6"/><path class="grid" d="M492 82H648M492 119H648"/>
+            <text x="570" y="69" text-anchor="middle">0x700000</text><text x="570" y="106" text-anchor="middle">0x701000</text><text x="570" y="143" text-anchor="middle">0x702000</text>
+            <path class="ln-acc" d="M169 101H240M491 101H420"/><circle class="f-acc" cx="240" cy="101" r="3"/><circle class="f-acc" cx="420" cy="101" r="3"/>
+            <path class="ln-dash" d="M330 139V184"/><text x="340" y="169" class="annotation">ghi trả sau</text>
+            <rect class="nd-ok" x="245" y="186" width="170" height="34" rx="5"/><text x="330" y="208" text-anchor="middle">Khối dữ liệu trên ổ</text>
+          </svg>
+          <figcaption><b>Chia sẻ khung, không cần cùng địa chỉ ảo.</b> Hai ánh xạ chia sẻ cùng vùng tệp có thể trỏ tới khung 27. Đường nét đứt xuống ổ nhắc rằng thấy dữ liệu mới trong RAM khác với đã ghi bền vững xuống thiết bị.</figcaption>
+        </figure>
+        <p>Trong ánh xạ chia sẻ, An và Bình có thể nhìn cùng khung dù địa chỉ ảo khác nhau, như hình trên. Nếu cả hai cùng sửa một vùng thì vẫn cần đồng bộ. Ánh xạ riêng dùng copy-on-write lại cho bên ghi một bản riêng, không công bố sửa đổi đó cho các bên còn lại. Trang đã sửa còn phải được ghi trả theo chính sách hệ thống; chương trình cần cơ chế đồng bộ phù hợp nếu đòi bảo đảm bền vững ở một thời điểm cụ thể. Việc tháo ánh xạ hay đóng thẻ không nên bị hiểu như một lời hứa chung cho mọi API rằng dữ liệu đã an toàn trước mất điện.</p>
+
+        <h4 id="windows-mapping">13.5.2 · Shared Memory in the Windows API <span class="vi">Bộ nhớ chia sẻ trong Windows API</span></h4>
+        <p>Từ cơ chế ấy, Windows xây dựng vùng chia sẻ theo hai bước: tạo đối tượng ánh xạ, rồi tạo một khung nhìn trong không gian địa chỉ tiến trình. Bên khác mở cùng đối tượng có tên và tạo khung nhìn của mình. Ví dụ An ghi một thông điệp 20 byte, Bình có thể đọc qua địa chỉ của chính Bình vì cả hai đi tới cùng dữ liệu nền. Tên đối tượng giúp hai bên tìm nhau; con trỏ của An không thể đưa nguyên cho Bình dùng. Việc công bố “đã ghi xong” vẫn cần một giao thức đồng bộ riêng.</p>
+        <details class="deep"><summary>Đọc thêm · chuỗi lời gọi Windows trong §13.5.2</summary><div class="deep-body">
+          <p>Bên tạo đi qua <code>CreateFile()</code>, <code>CreateFileMapping()</code> và <code>MapViewOfFile()</code>. Bên nhận dùng <code>OpenFileMapping()</code> với cùng tên đối tượng rồi <code>MapViewOfFile()</code>. Cuối cùng mỗi bên tháo khung nhìn bằng <code>UnmapViewOfFile()</code> và đóng những handle mình sở hữu bằng <code>CloseHandle()</code>. Đây là thứ tự vai trò của API trong ví dụ ấn bản 2018; chương trình hoàn chỉnh còn phải kiểm tra lỗi, quyền truy cập, tuổi thọ đối tượng và đồng bộ giữa bên ghi với bên đọc.</p>
+        </div></details>
+
+        <h3 id="tong-ket-13">13.6 · Summary <span class="vi">Nối giao diện với phần cài đặt</span></h3>
+        <p>Đến đây An có thể gọi tên báo cáo, mở và di chuyển trong nội dung, chia sẻ qua liên kết, đặt quyền và ánh xạ vào bộ nhớ. Những lời hứa đó tách biệt nhau: hai tên có thể cùng một đối tượng, hai lần mở có thể có hai vị trí, và hai vùng nhớ có thể cùng một dữ liệu. Nhưng ta vẫn chưa biết kernel lưu mô tả ở đâu, tra thư mục thế nào hay chọn ba khối cho 10.000 byte ra sao. Chapter 14 sẽ xây dựng phần cài đặt để những lời hứa của giao diện thực hiện được.</p>
+      </section>
+
+      <section aria-labelledby="chuong-14">
+        <h2 id="chuong-14"><span class="sec">14</span><span>File-System Implementation <span class="vi">Cài đặt hệ thống tệp</span></span></h2>
+        <p>Giao diện cho An một tài liệu có tên; phần cài đặt phải biến tên ấy thành dữ liệu thật và giữ các cấu trúc nhất quán. Chương này lần lượt tháo từng lớp của quá trình đó: mô tả tệp và bảng mở, cách tìm tên, cách chọn khối và quản lý chỗ trống. Sau khi có một hệ thống chạy được, ta mới xét cách làm nó nhanh hơn và cách khôi phục khi máy dừng giữa một chuỗi cập nhật. WAFL cuối chương ghép các ý tưởng ấy thành một thiết kế cụ thể.</p>
+
+        <h3 id="phan-lop-tep">14.1 · File-System Structure <span class="vi">Cấu trúc hệ thống tệp</span></h3>
+        <p>Từ các lời gọi ở Chapter 13, cách cài đặt ngây thơ là để mỗi thao tác tự hiểu tên, tự tìm khối và tự điều khiển thiết bị. Mã sẽ lặp lại và rất khó thay ổ hoặc thay định dạng. Một thiết kế phân lớp tách những trách nhiệm này. <dfn>Siêu dữ liệu</dfn> (<span class="en">metadata</span>) mô tả tệp và cấu trúc quản lý, khác với nội dung báo cáo. <dfn>Khối điều khiển tệp</dfn> (<span class="en">file control block, FCB</span>) giữ chủ sở hữu, quyền, kích thước và thông tin tìm dữ liệu; ở các hệ UNIX, cấu trúc tương ứng thường gọi là <dfn>inode</dfn> (<span class="en">inode</span>).</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Đọc từ yêu cầu của An xuống thiết bị; kết quả đọc đi ngược lại.</caption><thead><tr><th scope="col">Lớp trong Hình 14.1</th><th scope="col">Trách nhiệm</th><th scope="col">Với byte 8.500 của báo cáo</th></tr></thead><tbody>
+          <tr><td>Logical file system</td><td>Tên, thư mục, FCB và bảo vệ</td><td>Tìm <code>baocao.txt → inode 42</code>, xét quyền</td></tr>
+          <tr><td>File-organization module</td><td>Ánh xạ khối logic, cấp và thu hồi khối</td><td>Khối logic 2 nằm ở khối thiết bị 95</td></tr>
+          <tr><td>Basic file system</td><td>Yêu cầu đọc/ghi khối, bộ đệm, cache và lập lịch I/O</td><td>Lấy khối 95 từ cache hoặc gửi yêu cầu đọc</td></tr>
+          <tr><td>I/O control</td><td>Driver và trình xử lý ngắt</td><td>Biến yêu cầu thành lệnh của controller</td></tr>
+          <tr><td>Devices</td><td>Thiết bị thực hiện chuyển dữ liệu</td><td>Đưa dữ liệu khối tới bộ nhớ</td></tr>
+        </tbody></table></div>
+        <p>Phân lớp giảm trùng mã: nhiều hệ thống tệp có thể dùng chung driver, còn mỗi định dạng có cách hiểu metadata riêng. Đổi lại, gọi qua nhiều lớp cũng tạo chi phí, nên đây là cách phân trách nhiệm chứ không phải mọi kernel đều chia mã đúng năm ngăn ấy. Trên HDD, các khối gần nhau còn giúp giảm di chuyển đầu đọc; trên NVM không có đầu đọc cơ học. Vì vậy thuật toán tổ chức khối cần hiểu đặc tính tầng dưới, dù ứng dụng ở tầng trên vẫn chỉ gọi cùng giao diện tệp.</p>
+        <details class="deep"><summary>Đọc thêm · nhiều định dạng và FUSE trong giáo trình</summary><div class="deep-body">
+          <p>Sách lấy UFS/FFS, FAT, FAT32, NTFS, ext3/ext4 và ISO 9660 làm ví dụ về các định dạng có mục tiêu khác nhau. FUSE cho phép phần cài đặt hệ thống tệp chạy ở user mode, giúp phát triển linh hoạt hơn, trong khi vẫn cung cấp giao diện tệp cho ứng dụng. Đây là các ví dụ của ấn bản 2018, không phải bảng khuyến nghị chọn định dạng hiện nay. Điểm chung là chúng phải chuyển được tên và khối logic thành cấu trúc lưu trữ riêng của mình.</p>
+        </div></details>
+
+        <h3 id="hoat-dong-tep">14.2 · File-System Operations <span class="vi">Cài đặt các thao tác hệ thống tệp</span></h3>
+        <p>Đã chia trách nhiệm, ta có thể nhìn cụ thể lần mở và đọc báo cáo. Chỉ giữ tất cả trạng thái trong RAM thì khởi động lại sẽ mất; chỉ giữ trên ổ thì mỗi lần đọc vài byte đều phải đọc lại metadata. Phần cài đặt dùng cả cấu trúc bền vững lẫn bản làm việc trên RAM. Câu hỏi quan trọng là dữ liệu nào mô tả một tệp lâu dài, dữ liệu nào mô tả một lần đang sử dụng, và khi nào hai bản sao của metadata được cập nhật cho khớp nhau.</p>
+
+        <h4 id="cau-truc-tren-o">14.2.1 · Overview <span class="vi">Các cấu trúc trên thiết bị và trong bộ nhớ</span></h4>
+        <p>Trên mỗi volume, <dfn>khối điều khiển khởi động</dfn> (<span class="en">boot control block</span>) giữ thông tin khởi động nếu cần, còn <dfn>khối điều khiển volume</dfn> (<span class="en">volume control block</span>) giữ thông tin như kích thước khối, số khối và chỗ trống. Thư mục và FCB mô tả từng đối tượng. Trên RAM, hệ thống có bảng mount, cache thư mục, bảng tệp mở toàn hệ thống, bảng theo tiến trình và các bộ đệm. Tạo báo cáo rỗng ít nhất phải nhận FCB và thêm mục tên; khối nội dung có thể chỉ được cấp khi ghi dữ liệu đầu tiên.</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Đối chiếu thuật ngữ theo các ví dụ UFS và NTFS trong §14.2.1.</caption><thead><tr><th scope="col">Thông tin</th><th scope="col">UFS</th><th scope="col">NTFS</th></tr></thead><tbody>
+          <tr><td>Khởi động volume</td><td>Boot block</td><td>Partition boot sector</td></tr>
+          <tr><td>Điều khiển volume</td><td><dfn>Siêu khối</dfn> (<span class="en">superblock</span>)</td><td>Thông tin trong master file table</td></tr>
+          <tr><td>Mô tả tệp và tên</td><td>Inode; thư mục chứa tên và số inode</td><td><dfn>Bảng tệp chính</dfn> (<span class="en">master file table, MFT</span>), với bản ghi cho tệp</td></tr>
+        </tbody></table></div>
+
+        <h4 id="su-dung-tep">14.2.2 · Usage <span class="vi">Từ open tới read và close</span></h4>
+        <p>Khi An gọi <code>open</code>, kernel phân giải đường dẫn, kiểm tra quyền và tìm hoặc nạp mô tả tệp vào trạng thái dùng chung. Sau đó bảng của tiến trình nhận một mục trỏ tới trạng thái ấy, kèm quyền và vị trí của lần mở. Một <code>read(3, …)</code> tra số 3 trong bảng của An, xác định vùng dữ liệu, rồi dùng cache hoặc đọc thiết bị; nó không cần tìm lại tên báo cáo. Bình mở độc lập cùng tệp có thể dùng chung metadata nhưng giữ vị trí riêng. <code>close</code> gỡ mục đang dùng và giảm tham chiếu.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Trong tình huống “Hai lần mở độc lập”, An đọc 100 byte rồi Bình đọc 40 byte. Vị trí của An có thành 140 không? Khi đổi sang “An đọc lại cùng khối”, lần đọc 40 byte thứ hai có cần đọc ổ lần nữa không, nếu khối đầu vẫn ở cache?</p></div>
+        <div id="mo-phong-mo-tep" data-lab="open"><noscript>Bật JavaScript để theo dõi hai bảng tệp mở và các vị trí đọc độc lập.</noscript></div>
+        <p>Quan sát các con trỏ trong mô phỏng: vị trí thuộc lần sử dụng, còn nội dung và mô tả cùng tệp có thể được chia sẻ. Bộ đếm không phải một vị trí đọc tập thể. Tương tự, lần đọc tiếp có thể không xuống ổ nếu khối đã ở RAM. Mô phỏng dùng mô hình hai mức của giáo trình và chỉ đếm việc nạp khối dữ liệu, không đếm I/O metadata. Nhờ ghi rõ phạm vi ấy, ta không nhầm “một lần đọc trong ví dụ” với chi phí tổng của một hệ thống vừa khởi động.</p>
+
+        <h3 id="cai-dat-thu-muc">14.3 · Directory Implementation <span class="vi">Cài đặt thư mục</span></h3>
+        <p>Lần mở vừa rồi coi “tìm tên” như một thao tác sẵn có. Nhưng nếu thư mục của nhóm có 10.000 mục, quét từ đầu mỗi lần mở sẽ chậm dù dữ liệu báo cáo rất nhỏ. Chapter 13 chọn hình dạng cây hay đồ thị; phần này chọn cấu trúc dữ liệu lưu các mục bên trong từng thư mục. Hai quyết định độc lập: một cây thư mục vẫn có thể dùng danh sách, bảng băm hoặc cây tìm kiếm ở mỗi nút. Cấu trúc được chọn ảnh hưởng cả tìm kiếm, thêm tên, xóa tên và liệt kê.</p>
+
+        <h4 id="danh-sach-thu-muc">14.3.1 · Linear List <span class="vi">Danh sách tuyến tính</span></h4>
+        <p>Một <dfn>danh sách tuyến tính</dfn> (<span class="en">linear list</span>) lưu từng cặp tên và tham chiếu. Tạo tên mới phải dò xem tên đã tồn tại chưa rồi thêm mục; xóa có thể đánh dấu mục trống hoặc đưa mục cuối lấp vào chỗ hở. Với 10.000 mục không sắp, tìm không thành công phải xét đủ 10.000 tên. Sắp tên cho phép tìm nhị phân nhưng thêm hoặc xóa có thể phải dời nhiều mục. Cache giảm đọc lại thư mục từ thiết bị; nó không tự biến việc dò tuyến tính trong một thư mục lớn thành tìm kiếm hằng số.</p>
+
+        <h4 id="bam-thu-muc">14.3.2 · Hash Table <span class="vi">Bảng băm</span></h4>
+        <p>Để tìm nhanh hơn, <dfn>bảng băm</dfn> (<span class="en">hash table</span>) tính một giá trị từ tên rồi dẫn tới mục hoặc danh sách mục ứng viên. Khi hai tên có cùng giá trị, gọi là va chạm, hệ thống vẫn phải so tên thật; giá trị băm không thay thế định danh tệp. Ví dụ sách có bảng 64 ô: nếu dùng dò tuyến tính và đầy cả 64, thêm mục thứ 65 cần mở rộng và tổ chức lại. Cách nối chuỗi ở mỗi ô cho phép nhiều tên cùng ô, đổi lại phải dò chuỗi đó; vì thế hiệu quả phụ thuộc phân bố tên và kích thước bảng.</p>
+
+        <h3 id="cap-phat-khoi">14.4 · Allocation Methods <span class="vi">Các phương pháp cấp phát</span></h3>
+        <p>Đã tìm được inode 42, ta vẫn phải tìm đúng các khối nội dung. Cách đơn giản là đặt cả tệp liền nhau, nhưng báo cáo có thể tăng dần trong khi hàng xóm đã chiếm chỗ. Các <dfn>phương pháp cấp phát</dfn> (<span class="en">allocation methods</span>) ánh xạ khối logic tới khối thiết bị, đánh đổi tốc độ, metadata và khả năng tăng trưởng. Ba họ chính là liên tục, liên kết và có chỉ mục. Trong mô phỏng, cho báo cáo tăng tới 20.000 byte, cần năm khối 4 KiB; yêu cầu “đọc khối logic 3” lúc này hợp lệ và giúp so sánh các cách ánh xạ.</p>
+
+        <h4 id="cap-phat-lien-tuc-tep">14.4.1 · Contiguous Allocation <span class="vi">Cấp phát liên tục</span></h4>
+        <p>Với <dfn>cấp phát liên tục</dfn> (<span class="en">contiguous allocation</span>), chỉ cần biết khối đầu <code>b</code> và số khối <code>n</code>: khối logic <code>i</code> nằm tại <code>b+i</code>, với <code>0 ≤ i &lt; n</code>. Một tệp bốn khối bắt đầu ở 8 chiếm 8–11; đọc khối logic 3 đi thẳng tới 11. Truy cập tuần tự lẫn trực tiếp đều thuận lợi. Nhưng muốn tăng lên năm khối khi khối 12 đã bận thì không thể nối tại chỗ; phải chuyển tệp, cấp dư từ trước hoặc chọn cách tổ chức khác.</p>
+        <p>Cấp dư lãng phí bên trong vùng đã nhận; còn nhiều lỗ trống rời nhau tạo <dfn>phân mảnh ngoài</dfn> (<span class="en">external fragmentation</span>): tổng chỗ trống đủ nhưng không có đoạn liên tiếp đủ dài. First fit và best fit tìm một lỗ phù hợp chứ không loại bỏ phân mảnh; dồn dữ liệu lại thì tốn di chuyển. Một cách linh hoạt hơn dùng <dfn>đoạn cấp phát</dfn> (<span class="en">extent</span>): mỗi đoạn gồm vị trí đầu và độ dài, tệp lớn lên bằng thêm đoạn. Hai extent <code>(8,4)</code> và <code>(20,2)</code> chứa sáu khối mà không cần một dải sáu khối liền nhau.</p>
+
+        <h4 id="cap-phat-lien-ket">14.4.2 · Linked Allocation <span class="vi">Cấp phát liên kết</span></h4>
+        <p>Để dùng được mọi khối rảnh, <dfn>cấp phát liên kết</dfn> (<span class="en">linked allocation</span>) đặt trong mỗi khối con trỏ tới khối tiếp. Tệp có thể đi theo chuỗi <code>9 → 16 → 1 → 10 → 25</code>, chính là ví dụ của sách. Không cần đoán kích thước cuối và không cần vùng liên tiếp, nhưng muốn đọc khối logic 3 phải đi qua 9, 16, 1 rồi mới tới 10 nếu chưa có thông tin phụ. Con trỏ nằm rải rác làm truy cập trực tiếp chậm; hỏng một con trỏ còn có thể mất đường tới phần sau của tệp.</p>
+        <p>Con trỏ cũng chiếm chỗ: với khối 512 byte và con trỏ 4 byte, mỗi khối chỉ còn 508 byte dữ liệu, mất khoảng 0,78%. Ghép nhiều khối thành <dfn>cụm</dfn> (<span class="en">cluster</span>) giảm tỉ lệ chỗ cho con trỏ và giảm số lần quản lý, nhưng tăng phần thừa ở cuối tệp. Một biến thể đưa mọi con trỏ vào <dfn>bảng cấp phát tệp</dfn> (<span class="en">file-allocation table, FAT</span>), đánh chỉ số bằng số khối. Tra chuỗi FAT trong RAM tránh phải đọc các khối dữ liệu trung gian, nhưng FAT vẫn là chuỗi và bản thân bảng cần dung lượng cache.</p>
+
+        <h4 id="cap-phat-chi-muc">14.4.3 · Indexed Allocation <span class="vi">Cấp phát có chỉ mục</span></h4>
+        <p>Muốn chọn ngay khối logic bất kỳ, <dfn>cấp phát có chỉ mục</dfn> (<span class="en">indexed allocation</span>) cho mỗi tệp một <dfn>khối chỉ mục</dfn> (<span class="en">index block</span>) chứa mảng địa chỉ khối dữ liệu. Nếu mảng là <code>[9,16,1,10,25]</code>, mục số 3 chỉ thẳng tới 10. Ta không cần đọc ba khối nội dung trước đó. Đổi lại, một tệp chỉ một khối dữ liệu vẫn có thể tốn nguyên một khối chỉ mục. Khi bảng chưa ở RAM, phải đọc bảng trước rồi mới đọc dữ liệu; khi đã cache bảng, yêu cầu chỉ cần đọc dữ liệu đích.</p>
+        <p>Một khối chỉ mục có giới hạn. Khối 4.096 byte chứa 1.024 con trỏ 4 byte; một cấp chỉ trỏ được 4 MiB dữ liệu. Sách nêu ba cách mở rộng: nối các khối chỉ mục, dùng nhiều cấp chỉ mục, hoặc kết hợp con trỏ trực tiếp với gián tiếp. Hai cấp đầy đủ trỏ được <code>1.024² × 4.096 = 4 GiB</code> dữ liệu, chưa tính metadata. Đó là dung lượng biểu diễn bằng cấu trúc; giới hạn độ dài tệp còn phụ thuộc độ rộng trường kích thước và độ lệch mà giao diện hỗ trợ.</p>
+        <details class="deep"><summary>Đọc thêm · inode kết hợp và cách đếm các mức gián tiếp</summary><div class="deep-body">
+          <p>Ví dụ inode UNIX của §14.4.3 có 12 con trỏ trực tiếp rồi ba con trỏ đơn, kép và ba lần gián tiếp. Với khối 4 KiB, 12 khối đầu chứa 48 KiB; con trỏ đơn thêm tối đa 4 MiB; con trỏ kép thêm 4 GiB; con trỏ ba cấp thêm 4 TiB nếu mỗi bảng có 1.024 mục. Đây là các vùng dung lượng cộng thêm, không phải bốn giới hạn thay thế nhau. Chỉ những bảng thực sự cần mới phải được cấp cho tệp.</p>
+          <p>Ví dụ đọc khối logic 12, đánh số từ 0, đã vượt 12 con trỏ trực tiếp và đi vào mục đầu của bảng gián tiếp đơn. Nếu inode ở RAM nhưng bảng chưa có, cần một lần đọc bảng và một lần đọc dữ liệu. Khối logic 1.036 là khối đầu vùng gián tiếp kép vì <code>12 + 1.024 = 1.036</code>; khi hai bảng đều lạnh, cần hai lần đọc bảng rồi đọc dữ liệu. Không nên đồng nhất độ rộng địa chỉ khối với độ rộng độ lệch byte trong tệp.</p>
+        </div></details>
+
+        <h4 id="chi-phi-cap-phat">14.4.4 · Performance <span class="vi">Hiệu năng của các cách cấp phát</span></h4>
+        <p>Đã có ba cách ánh xạ, ta cần so sánh trong cùng điều kiện. Giả sử mô tả tệp đã ở RAM và khối dữ liệu chưa có trong cache. Với yêu cầu khối logic 3, cấp phát liên tục cần một lần đọc; liên kết thuần cần bốn lần nếu chỉ biết đầu chuỗi; chỉ mục một cấp cần hai lần khi bảng lạnh hoặc một khi bảng đã cache. FAT có thể lần chuỗi trong RAM nếu đã cache bảng. Những con số này không gồm chi phí mở tệp và cũng chưa tính vị trí cơ học của các khối trên HDD.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Chọn khối logic 3 rồi so sánh “Liên kết”, “FAT đã cache”, “Chỉ mục lạnh” và “Liên tục”. Cách nào phải đọc cả dữ liệu không được yêu cầu? Khi chuyển đích về khối logic 1, số lần đọc của liên kết và chỉ mục lạnh còn khác nhau không?</p></div>
+        <div id="mo-phong-cap-phat" data-lab="allocation"><noscript>Bật JavaScript để lần theo địa chỉ khối và so sánh số lần đọc thiết bị.</noscript></div>
+        <p>Trong mô phỏng, các ô sáng lần lượt là những khối thật sự đã phải đọc; màu riêng cho metadata giúp thấy “đọc bảng” cũng tốn I/O. Số lần truy cập không nói hết thời gian: bốn khối gần nhau có thể rẻ hơn bốn khối rải xa trên HDD. Trên NVM, tối ưu hàng nghìn lệnh chỉ để tránh một lần seek không tồn tại lại có thể làm chậm hệ thống. Cần chọn và tối ưu theo kiểu truy cập, mức cache và thiết bị, thay vì gọi một phương pháp là nhanh nhất trong mọi trường hợp.</p>
+
+        <h3 id="khong-gian-trong">14.5 · Free-Space Management <span class="vi">Quản lý không gian trống</span></h3>
+        <p>Các phương pháp cấp phát đều nhờ một bên trả lời “khối nào còn rảnh?”. Khi An xóa bản nháp, các khối cũ phải quay lại kho trống để tệp mới dùng được. <dfn>Quản lý không gian trống</dfn> (<span class="en">free-space management</span>) phải vừa tìm nhanh vừa không cấp một khối cho hai tệp. Gọi là free-space list không có nghĩa bắt buộc dùng danh sách liên kết. Cấu trúc có thể là bitmap, chuỗi khối, các nhóm địa chỉ hoặc các đoạn được đếm; nó cũng phải được giữ bền vững và phối hợp với metadata cấp phát.</p>
+
+        <h4 id="bitmap-tep">14.5.1 · Bit Vector <span class="vi">Vectơ bit</span></h4>
+        <p>Với <dfn>vectơ bit</dfn> (<span class="en">bit vector</span>, hay bitmap), mỗi khối ứng với một bit. Theo quy ước của sách, <b>1 là rảnh, 0 là đã cấp</b>. Quét một chuỗi bit 1 giúp tìm nhiều khối liên tiếp; quét từng word toàn 0 cho phép bỏ qua nhanh vùng đã kín. Nếu ổ có <code>2⁴⁰</code> byte và khối <code>2¹²</code> byte thì có <code>2²⁸</code> khối, cần <code>2²⁸ / 8 = 2²⁵</code> byte, tức 32 MiB bitmap. Bảng này đủ nhỏ ở một số máy nhưng không miễn phí khi dung lượng và số ổ tăng.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Bitmap 16 khối trong mô phỏng có các dải rảnh 2–4, 7–8 và 12–15. Yêu cầu ba khối liên tiếp sẽ lấy dải nào nếu dùng first fit? Với yêu cầu năm khối liên tiếp, tổng chín khối rảnh có bảo đảm thành công không? Mô phỏng thử cấp trước rồi mới giải phóng thêm khối 5 và 6.</p></div>
+        <div id="mo-phong-khoi-trong" data-lab="free"><noscript>Bật JavaScript để quét bitmap và quan sát việc ghép các dải trống.</noscript></div>
+        <p>Tình huống năm khối phân biệt rất rõ “đủ tổng số” và “đủ một dải liên tục”. Sau khi giải phóng 5 và 6, các dải 2–4 và 7–8 được nối thành dải 2–8. Chính sách first fit tìm từ đầu nên chọn khởi điểm 2. Mô phỏng trình bày một chuỗi thao tác đã được tuần tự hóa; trong kernel thật, kiểm tra rồi đánh dấu cấp phải được bảo vệ khỏi yêu cầu đồng thời. Bản bitmap trên RAM và thông tin trên ổ cũng cần cơ chế phục hồi nếu máy hỏng giữa các cập nhật.</p>
+
+        <h4 id="chuoi-khoi-trong">14.5.2 · Linked List <span class="vi">Danh sách liên kết</span></h4>
+        <p>Thay bitmap, hệ thống có thể nối chính các khối rảnh lại: đầu danh sách là 2, trong khối 2 ghi 3, trong 3 ghi 4 và cứ thế. Cấp một khối chỉ cần lấy đầu chuỗi và dời con trỏ đầu. Nhưng tìm một dải liên tiếp hoặc đếm hết chỗ trống có thể phải đọc rất nhiều khối, nên cách này không hợp với mọi truy vấn. Trong FAT, mục bằng 0 đã cho biết khối rảnh, do đó cùng một bảng có thể kiêm thông tin chuỗi tệp và chỗ trống mà không cần một chuỗi rảnh độc lập.</p>
+
+        <h4 id="gom-nhom-khoi">14.5.3 · Grouping <span class="vi">Gom nhóm địa chỉ</span></h4>
+        <p>Nhược điểm đọc một khối chỉ lấy được một địa chỉ dẫn tới <dfn>gom nhóm</dfn> (<span class="en">grouping</span>): một khối giữ địa chỉ của nhiều khối rảnh. Chẳng hạn nhóm có bốn địa chỉ <code>[3,4,5,8]</code>; ba địa chỉ đầu là các khối có thể cấp, địa chỉ cuối dẫn tới khối chứa nhóm tiếp theo. Một lần đọc vì thế thu được nhiều ứng viên thay vì chỉ một. Cách này giảm số lần đọc metadata để cấp hàng loạt, nhưng vẫn phải hiểu vai trò đặc biệt của mục cuối, không cấp nhầm nó rồi mất đường tới các nhóm sau.</p>
+
+        <h4 id="dem-doan-trong">14.5.4 · Counting <span class="vi">Đếm các đoạn liên tiếp</span></h4>
+        <p>Khi các khối thường được cấp và trả theo dải, lưu từng số là dư thừa. <dfn>Đếm đoạn</dfn> (<span class="en">counting</span>) lưu cặp vị trí đầu và số khối: các khối 12, 13, 14, 15 trở thành <code>(12,4)</code>. Cấp hai khối đầu đổi mục đó thành <code>(14,2)</code>; trả lại vùng sát cạnh có thể ghép thành mục dài hơn. Nếu nhiều vùng chỉ dài một khối, mỗi cặp lại tốn hơn một địa chỉ đơn, nên lợi ích phụ thuộc độ liên tiếp. Có thể đặt các cặp trong cây cân bằng để tăng tốc tìm, thêm và xóa.</p>
+
+        <h4 id="space-maps">14.5.5 · Space Maps <span class="vi">Bản đồ không gian</span></h4>
+        <p>Trên hệ thống rất lớn, một lần trả nhiều khối rải rác có thể làm bẩn nhiều khối bitmap. Ý tưởng của <dfn>bản đồ không gian</dfn> (<span class="en">space map</span>) là ghi hoạt động cấp và trả theo dạng các đoạn, rồi dựng trạng thái thuận tiện khi cần sử dụng. Thay vì sửa rất nhiều nơi ngay lập tức, nhật ký ghi lần lượt “cấp đoạn này, trả đoạn kia”. Khi nạp vùng quản lý vào RAM, hệ thống phát lại các thay đổi vào một cây và gộp những khoảng sát nhau. Cách kết hợp này đổi việc ghi rải rác lấy ghi tuần tự và xử lý trong bộ nhớ.</p>
+        <details class="deep"><summary>Đọc thêm · metaslab và space map của ZFS</summary><div class="deep-body">
+          <p>Trong §14.5.5, ZFS chia không gian thành các metaslab; mỗi metaslab có space map riêng. Các bản ghi hoạt động dùng dạng counting theo thứ tự thời gian. Khi metaslab được dùng, bản đồ được đưa vào cây cân bằng đánh theo độ lệch và phát lại để biết chính xác vùng đã cấp, vùng còn rảnh. Các cập nhật trên ổ đi cùng giao dịch của ZFS. Đây là mô tả thiết kế trong giáo trình 2018, giúp minh họa vì sao một kho chỗ trống có thể dùng đồng thời nhật ký, cây và các cặp đếm đoạn.</p>
+        </div></details>
+
+        <h4 id="trim-tep">14.5.6 · TRIMing Unused Blocks <span class="vi">Báo khối không còn sử dụng cho thiết bị</span></h4>
+        <p>Giải phóng trên hệ thống tệp chưa tự báo cho SSD biết dữ liệu cũ không còn cần. <dfn>Thông báo bỏ khối</dfn> (<span class="en">TRIM</span>, cùng các cơ chế tương đương theo giao tiếp) chuyển thông tin ấy xuống thiết bị để bộ điều khiển có thể chuẩn bị thu gom và xóa flash. Nếu không được báo, SSD có thể vẫn sao chép các trang mà hệ thống tệp đã bỏ, làm công việc ghi tăng lên khi ổ gần đầy. Cần phân biệt khối hệ thống tệp, trang flash và khối xóa flash: một đơn vị được giải phóng ở tầng trên chưa chắc là cả khối có thể xóa ngay ở tầng dưới.</p>
+
+        <h3 id="hieu-nang-tep">14.6 · Efficiency and Performance <span class="vi">Hiệu quả và hiệu năng</span></h3>
+        <p>Cấp được dữ liệu và tìm được chỗ trống mới là điều kiện để chạy đúng. An còn muốn lần lưu không làm giao diện đứng lâu, trong khi hàng nghìn tệp khác không nuốt hết dung lượng bằng metadata. Phần này tách hai câu hỏi: dùng tài nguyên tiết kiệm tới mức nào và phục vụ yêu cầu nhanh tới mức nào. Chúng thường kéo nhau theo hai hướng: cụm lớn giảm số lần quản lý nhưng tăng phần thừa; thêm cache giảm đọc ổ nhưng lấy RAM khỏi tiến trình. Mọi tối ưu đều cần chỉ rõ chi phí được chuyển đi đâu.</p>
+
+        <h4 id="hieu-qua-dung-luong">14.6.1 · Efficiency <span class="vi">Hiệu quả sử dụng tài nguyên</span></h4>
+        <p>Hiệu quả phụ thuộc cả quyết định có vẻ nhỏ. Dành sẵn inode giúp bố trí chúng gần dữ liệu nhưng mất một phần dung lượng kể cả khi chưa có nhiều tệp. Ghi thời điểm truy cập cuối cung cấp thông tin hữu ích, song một lần “chỉ đọc” có thể làm metadata cần ghi lại. Con trỏ rộng hơn biểu diễn được nhiều hơn nhưng cũng làm bảng lớn hơn. Với khối chỉ mục 4 KiB, đổi từ con trỏ 4 byte sang 8 byte giảm số mục từ 1.024 xuống 512; không thể chỉ nhìn giới hạn dung lượng tăng mà bỏ qua chi phí của mỗi mục.</p>
+        <p>Giới hạn cố định còn gây vấn đề khi nhu cầu lớn lên. Nếu bảng tệp mở chỉ có 1.000 mục, mục thứ 1.001 không dùng được dù RAM vẫn còn. Cấp phát bảng động tránh trần do cấu hình ban đầu, nhưng thêm công việc cấp, trả và quản lý bộ nhớ. Giáo trình dùng quá trình phát triển FAT và các bảng kernel Solaris để minh họa cái giá của quyết định quá chặt. Cùng nguyên tắc đó, chọn kích thước cụm thay đổi theo mức lớn của tệp có thể giảm phần thừa mà vẫn giữ hiệu quả truyền dữ liệu.</p>
+
+        <h4 id="cache-va-hieu-nang">14.6.2 · Performance <span class="vi">Cache và hiệu năng truy cập</span></h4>
+        <p>Đọc lại cùng một đoạn báo cáo nên dùng bản ở RAM thay vì xuống ổ. <dfn>Cache bộ đệm</dfn> (<span class="en">buffer cache</span>) giữ các khối, còn <dfn>cache trang</dfn> (<span class="en">page cache</span>) quản lý dữ liệu theo trang gắn với bộ nhớ ảo. Nếu đường <code>read/write</code> và đường ánh xạ dùng hai bản riêng, hệ thống vừa tốn RAM vừa phải giữ chúng nhất quán. <dfn>Cache bộ đệm thống nhất</dfn> (<span class="en">unified buffer cache</span>) cho hai đường cùng dùng một bộ dữ liệu cache, giảm sao chép và tránh hai phiên bản không khớp của cùng nội dung.</p>
+        <figure class="fig" id="hinh-cache-thong-nhat">
+          <svg class="teaching-svg wide" viewBox="0 0 660 250" role="img" aria-labelledby="cache-thong-nhat-title">
+            <title id="cache-thong-nhat-title">Hai cách truy cập tệp dùng hai bản cache hoặc cùng một bản; các thanh dưới biểu diễn lượng RAM cho cùng trang 4 KiB</title>
+            <text x="15" y="22" class="t-b">Hai cache riêng</text><text x="354" y="22" class="t-b">Cache thống nhất</text>
+            <text x="20" y="55">mmap</text><text x="188" y="55">read/write</text><text x="354" y="55">mmap</text><text x="517" y="55">read/write</text>
+            <path class="ln-acc" d="M48 63V91M225 63V91M383 63V91H495M553 63V91H495"/>
+            <rect class="nd-violet" x="16" y="94" width="112" height="44" rx="5"/><text x="72" y="121" text-anchor="middle">Page cache</text>
+            <rect class="nd-acc" x="178" y="94" width="128" height="44" rx="5"/><text x="242" y="121" text-anchor="middle">Buffer cache</text>
+            <path class="ln-dash" d="M129 116H176"/><text x="153" y="157" text-anchor="middle" class="annotation">chép</text>
+            <rect class="nd-ok" x="354" y="94" width="288" height="44" rx="5"/><text x="498" y="121" text-anchor="middle">Cùng dữ liệu trong page cache</text>
+            <text x="16" y="190" class="annotation">RAM giữ cùng một trang tệp:</text><text x="354" y="190" class="annotation">RAM giữ cùng một trang tệp:</text>
+            <rect class="nd-violet" x="16" y="200" width="140" height="30"/><rect class="nd-acc" x="156" y="200" width="140" height="30"/>
+            <text x="86" y="220" text-anchor="middle">4 KiB</text><text x="226" y="220" text-anchor="middle">4 KiB</text>
+            <rect class="nd-ok" x="354" y="200" width="140" height="30"/><text x="424" y="220" text-anchor="middle">4 KiB</text>
+          </svg>
+          <figcaption><b>Tránh double caching.</b> Thanh bên trái dài gấp đôi vì cùng một trang được giữ hai lần; bên phải hai giao diện dùng cùng một bản. Đây là ví dụ một trang 4 KiB, chưa tính metadata quản lý cache.</figcaption>
+        </figure>
+        <p>Nhìn hai thanh RAM trong hình, lợi ích không chỉ là ít tốn chỗ: hai giao diện cùng thấy một bản dữ liệu nên tránh thêm một bài toán đồng bộ bản sao. Tuy nhiên, cache tệp vẫn tranh RAM với các trang tiến trình và vẫn cần chính sách thay thế. Với đọc tuần tự một lượt, LRU thuần có thể giữ các trang vừa đọc xong nhưng sẽ không dùng nữa. <dfn>Loại trang phía sau</dfn> (<span class="en">free-behind</span>) bỏ chúng sớm, còn <dfn>đọc đón trước</dfn> (<span class="en">read-ahead</span>) nạp vài trang tiếp theo để giảm nhiều lần truyền nhỏ.</p>
+        <p>Ghi nhanh còn có một cách khác: <dfn>ghi bất đồng bộ</dfn> (<span class="en">asynchronous write</span>) chép dữ liệu vào cache rồi trả quyền cho ứng dụng, để hệ thống ghi xuống sau. <dfn>Ghi đồng bộ</dfn> (<span class="en">synchronous write</span>) yêu cầu chờ mức hoàn tất được giao diện cam kết, cần thiết khi thứ tự bền vững quan trọng. Ví dụ cache chứa được 64 MiB không thể che mãi tốc độ ổ khi An ghi liên tục 2 GiB: khi cache đầy, tốc độ thiết bị trở thành giới hạn. Một lần gọi ghi trả nhanh vì vậy chưa đủ chứng minh thiết bị ghi nhanh hoặc dữ liệu đã sống qua mất điện.</p>
+
+        <h3 id="phuc-hoi-tep">14.7 · Recovery <span class="vi">Phục hồi sau sự cố</span></h3>
+        <p>Cache giải thích vì sao thao tác có thể nhanh, nhưng đồng thời làm lộ câu hỏi khó: nếu máy tắt khi mới ghi một phần thay đổi thì sao? Tạo một tệp có thể phải cấp inode, đánh dấu khối bận, thêm tên và cập nhật bộ đếm. Nếu thư mục đã trỏ tới khối mà bản đồ vẫn báo rảnh, khối ấy có thể bị cấp cho tệp khác. Đây là tính nhất quán giữa các cấu trúc, khác với chuyện Bình thấy nội dung mới lúc nào. Phục hồi phải đưa những cấu trúc đó về một trạng thái hợp lệ.</p>
+
+        <h4 id="kiem-tra-nhat-quan">14.7.1 · Consistency Checking <span class="vi">Kiểm tra tính nhất quán</span></h4>
+        <p>Một cách là cho phép trạng thái dang dở xuất hiện rồi kiểm tra sau khi khởi động lại. <dfn>Bộ kiểm tra tính nhất quán</dfn> (<span class="en">consistency checker</span>), như <code>fsck</code> trong ví dụ UNIX, đối chiếu thư mục, FCB, các khối được tham chiếu và bản đồ trống. Có thể dùng cờ “đang cập nhật” hoặc “chưa đóng sạch” để biết cần kiểm tra. Nếu inode nói khối 8 đã cấp nhưng bitmap nói rảnh, công cụ phát hiện được bất đồng; nó không nhất thiết biết nội dung đúng mà An định viết là gì. Quét metadata của volume lớn còn có thể mất rất lâu.</p>
+
+        <h4 id="nhat-ky-tep">14.7.2 · Log-Structured File Systems <span class="vi">Ghi nhật ký và giao dịch</span></h4>
+        <p>Để khỏi suy đoán từ trạng thái vỡ, hệ thống có thể ghi trước điều định làm vào nhật ký. Trong mục có tên như trên, sách tập trung vào <dfn>hệ thống tệp ghi nhật ký</dfn> (<span class="en">journaling file system</span>): một nhóm cập nhật metadata được gói thành <dfn>giao dịch</dfn> (<span class="en">transaction</span>). Khi nhật ký đầy đủ và dấu <dfn>xác nhận giao dịch</dfn> (<span class="en">commit</span>) đã bền vững, hệ thống có căn cứ hoàn tất các cập nhật dù máy hỏng trước khi ghi chúng về vị trí chính. Ghi nhật ký tuần tự cũng có thể rẻ hơn nhiều lần ghi metadata ngẫu nhiên trên HDD.</p>
+        <p>Trong một mô hình redo đơn giản, chỉ áp dụng giao dịch sau commit và phát lại giao dịch đã commit mà chưa hoàn tất. Giao dịch chưa commit không được coi là hợp lệ; nếu thiết kế cho phép tác động của nó đi ra vị trí chính từ sớm thì cần hoàn tác. Nhật ký có thể dùng vùng vòng, nhưng không được ghi đè bản ghi còn cần để phục hồi. Cũng cần tách phạm vi: nhật ký chỉ metadata bảo vệ quan hệ cấu trúc, chưa tự bảo đảm mọi byte nội dung báo cáo mới nhất. Ghi dữ liệu và thứ tự bền vững vẫn phải theo chính sách của hệ thống.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Giao dịch thêm tên <code>nhap.txt → 43</code>, cho inode 43 trỏ khối 8 và đổi bit 8 thành bận. Nếu mất điện trước commit, sau commit nhưng trước khi áp dụng, hoặc sau khi chỉ áp dụng bitmap, trạng thái cuối có giữ tệp mới không? Hãy thử cả ba mốc; mô phỏng chỉ ghi vị trí chính sau commit.</p></div>
+        <div id="mo-phong-nhat-ky" data-lab="journal"><noscript>Bật JavaScript để theo dõi commit, sự cố và phát lại nhật ký metadata.</noscript></div>
+        <p>Mô phỏng cố tình dừng ở ba điểm để thấy mốc quyết định là commit đã bền vững, không phải số thao tác đã làm trong RAM. Phát lại “đặt bit 8 bằng 0” hoặc “đặt mục tên tới 43” cho cùng kết quả dù thao tác đã chạy trước đó. Cách cập nhật có thể lặp an toàn ấy giúp hoàn thành giao dịch sau sự cố. Những ô phục hồi chỉ biểu diễn metadata; nội dung <code>nhap.txt</code> không được mô phỏng để tránh lẫn bảo đảm cấu trúc với bảo đảm nội dung.</p>
+
+        <h4 id="phuc-hoi-khac">14.7.3 · Other Solutions <span class="vi">Các cách phục hồi khác</span></h4>
+        <p>Một hướng khác giữ nguyên khối cũ, ghi dữ liệu và metadata mới vào nơi khác, rồi công bố cây mới bằng một cập nhật con trỏ được bảo đảm nguyên tử. Nếu hỏng trước lúc công bố, cây cũ vẫn hoàn chỉnh. Giữ cả gốc cũ sẽ tạo <dfn>ảnh chụp trạng thái</dfn> (<span class="en">snapshot</span>), cho phép truy cập phiên bản tại một thời điểm. Nhưng việc giữ các khối cũ cũng làm chậm thu hồi chỗ trống. Sách dùng WAFL và ZFS minh họa; ZFS còn dùng checksum cho dữ liệu và metadata để phát hiện hỏng, kết hợp dư thừa để hỗ trợ sửa lỗi.</p>
+
+        <h4 id="sao-luu-khoi-phuc">14.7.4 · Backup and Restore <span class="vi">Sao lưu và khôi phục</span></h4>
+        <p>Nhật ký giữ cấu trúc hợp lệ sau crash, còn snapshot giữ một thời điểm trên cùng hệ thống; ổ hỏng hoàn toàn vẫn cần bản ở nơi khác. <dfn>Sao lưu đầy đủ</dfn> (<span class="en">full backup</span>) chép toàn bộ tập cần bảo vệ. <dfn>Sao lưu gia tăng</dfn> (<span class="en">incremental backup</span>) chỉ chép phần đổi từ lần sao lưu trước: ngày 1 chép 100 GiB, ngày 2 thêm 2 GiB thay đổi, ngày 3 thêm 3 GiB. Khôi phục đến ngày 3 cần bản đầy đủ rồi cả hai bản gia tăng theo thứ tự; bỏ một mắt xích có thể thiếu thay đổi cần thiết.</p>
+        <p>Cũng có thể mỗi ngày chép mọi tệp đổi từ bản đầy đủ gần nhất; khi khôi phục chỉ cần bản đầy đủ và bản cộng dồn mới nhất, nhưng lượng chép tăng theo thời gian. Chu kỳ sao lưu là đánh đổi giữa chi phí sao chép và độ dài chuỗi phục hồi. Giữ một số bản lâu hơn và ở vị trí khác còn đối phó việc phát hiện mất dữ liệu muộn hoặc mất cả nơi đặt máy. Với báo cáo của An, snapshot tiện để lấy lại bản cũ; bản sao lưu độc lập mới giúp khi thiết bị chứa cả báo cáo lẫn snapshot không còn đọc được.</p>
+
+        <h3 id="wafl">14.8 · Example: The WAFL File System <span class="vi">Ví dụ: hệ thống tệp WAFL</span></h3>
+        <p>Các ý tưởng phục hồi gặp nhau trong <dfn>bố trí tệp ghi ở nơi bất kỳ</dfn> (<span class="en">write-anywhere file layout, WAFL</span>) của NetApp, thiết kế trong sách cho máy chủ chịu nhiều ghi ngẫu nhiên. Thay vì ghi đè một khối đang dùng, WAFL ghi phiên bản mới vào khối rảnh và cập nhật nhánh metadata dẫn tới nó. Một snapshot giữ gốc cũ nên tiếp tục thấy dữ liệu cũ. Nếu báo cáo có ba khối A, B, C và chỉ sửa B thành B′, hai phiên bản có thể cùng dùng A và C; không cần chép toàn bộ ba khối cho mỗi snapshot.</p>
+        <p>Điều cốt lõi là tuổi thọ khối phụ thuộc mọi phiên bản còn tham chiếu nó. Sau khi bản hiện hành chuyển sang B′, B chưa rảnh nếu snapshot vẫn cần. Một <dfn>bản nhân có thể sửa</dfn> (<span class="en">clone</span>) tạo nhánh ghi riêng từ snapshot mà vẫn chia sẻ phần chưa đổi. <dfn>Nhân bản qua hệ thống khác</dfn> (<span class="en">replication</span>) có thể gửi snapshot ban đầu rồi chỉ gửi các khối đổi giữa những lần chụp tiếp. Những tính năng này tiết kiệm sao chép nhờ cùng một nguyên lý chia sẻ khối bất biến và đổi con trỏ khi cập nhật.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Trong tình huống “Sửa bản hiện hành”, sửa B thành B′ rồi xóa snapshot: khối B có được trả ngay không? Trong “Tạo clone rồi sửa clone”, sau khi sửa riêng B thành B′ ở clone và xóa snapshot, bản hiện hành vẫn dùng B; lúc ấy B có còn được giữ không?</p></div>
+        <div id="mo-phong-snapshot" data-lab="snapshot"><noscript>Bật JavaScript để xem những phiên bản nào còn giữ từng khối.</noscript></div>
+        <p>Hãy nhìn các đường nối trong mô phỏng thay vì chỉ đếm số tên phiên bản. Một khối chỉ được trả khi không còn phiên bản cần nó; A và C vẫn được chia sẻ sau lần sửa B. Trong nhánh clone, xóa snapshot không có nghĩa xóa bản hiện hành, nên B còn sống. Mô phỏng rút cây metadata thành ba con trỏ dữ liệu để thấy nguyên lý; WAFL thật còn phải ghi các nút trung gian mới và quản lý thông tin khối cho nhiều snapshot, vì thế chi phí bổ sung không chỉ có đúng một khối dữ liệu.</p>
+        <details class="deep"><summary>Đọc thêm · WAFL và khung APFS trong ấn bản 2018</summary><div class="deep-body">
+          <p>WAFL trong §14.8 dùng inode có 16 con trỏ tới khối hoặc khối gián tiếp; bản thân inode, bản đồ khối trống và bản đồ inode trống đều được lưu như tệp, bên dưới một root inode. Máy chủ có cache ghi NVRAM, cho phép giữ ghi ổn định rồi sắp xếp ghi xuống thiết bị. Bản đồ khối theo dõi những snapshot còn dùng khối; không thể dùng một bit “bản hiện hành đã bỏ” làm tiêu chí duy nhất để thu hồi. Đây là ví dụ tối ưu theo kiến trúc và tải cụ thể của sách.</p>
+          <p>Khung “The Apple File System” ở tr. 592 đã giới thiệu APFS phát hành năm 2017, nên không phải nội dung bổ sung sau giáo trình. Sách nêu con trỏ 64 bit, clone, snapshot, copy-on-write, mã hóa, chia sẻ không gian trong container, tính nhanh dung lượng thư mục, thao tác safe-save nguyên tử và gom các ghi nhỏ thành ghi lớn. Các tính năng ấy cùng cho thấy thiết kế metadata ảnh hưởng cả tốc độ, độ an toàn và khả năng mở rộng, chứ không chỉ cách tìm một khối dữ liệu.</p>
+        </div></details>
+
+        <h3 id="tong-ket-14">14.9 · Summary <span class="vi">Từ một hệ thống tệp tới nhiều hệ thống tệp</span></h3>
+        <p>Từ tên báo cáo, ta đã đi xuống FCB, cấu trúc tra tên, ánh xạ khối và kho trống. Cache giảm I/O nhưng làm việc ghi bền vững thành một bước cần phân biệt; nhật ký và cập nhật qua khối mới giúp kiểm soát trạng thái dang dở, còn sao lưu giữ đường phục hồi khi mất thiết bị. Tuy nhiên, máy của An còn có USB khác định dạng và thư mục trên máy chủ. Chapter 15 sẽ dùng những cấu trúc vừa học để ghép các nơi lưu ấy mà vẫn giữ giao diện tệp thống nhất.</p>
+      </section>
+      <section aria-labelledby="chuong-15">
+        <h2 id="chuong-15"><span class="sec">15</span><span>File-System Internals <span class="vi">Tổ chức bên trong hệ thống tệp</span></span></h2>
+        <p>Một hệ thống tệp đã chạy đúng vẫn chưa đủ cho chiếc máy An dùng hằng ngày: ổ chính, USB, dữ liệu tạm và thư mục nhóm có thể do những cách cài đặt khác nhau quản lý. Chương này ghép chúng qua mount và một giao diện trung gian, rồi xét danh tính, quyền và cách quan sát dữ liệu khi nhiều người cùng dùng. Cuối cùng, NFS cho ta một đường đi cụ thể từ lời gọi đọc trên máy An tới tệp trên máy chủ, cùng những khó khăn mà mạng mang thêm vào.</p>
+
+        <h3 id="nhieu-he-tep">15.1 · File Systems <span class="vi">Nhiều loại hệ thống tệp trên cùng máy</span></h3>
+        <p>Tiếp từ cấu trúc một volume, hãy nhìn toàn chiếc máy. Thiết bị có thể được chia thành <dfn>phân vùng</dfn> (<span class="en">partition</span>); phần mềm quản lý có thể ghép vùng lưu trữ thành <dfn>volume</dfn> (<span class="en">volume</span>) chứa một hệ thống tệp. Một volume không nhất thiết trùng một ổ vật lý. Ngoài những hệ thống giữ tệp bền vững, hệ điều hành còn dùng giao diện tệp cho dữ liệu tạm và thông tin kernel. Vì vậy câu “mọi tệp nằm trên ổ” chỉ đúng với một nhóm đối tượng, không phải mọi thứ mở được qua giao diện tệp.</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Các ví dụ Solaris trong §15.1, theo bối cảnh của giáo trình.</caption><thead><tr><th scope="col">Loại</th><th scope="col">Vai trò</th><th scope="col">Điều cần phân biệt</th></tr></thead><tbody>
+          <tr><td>ufs, zfs</td><td>Lưu trữ đa dụng</td><td>Có cấu trúc dữ liệu bền vững trên thiết bị</td></tr>
+          <tr><td>tmpfs</td><td>Dữ liệu tạm trong bộ nhớ khả biến</td><td>Không hứa giữ nội dung qua khởi động lại</td></tr>
+          <tr><td>procfs</td><td>Trình bày thông tin tiến trình</td><td>Đọc “tệp” có thể là đọc thông tin kernel tạo ra</td></tr>
+          <tr><td>objfs, ctfs</td><td>Thông tin ký hiệu kernel; thông tin contract quản lý tiến trình</td><td>Giao diện quan sát hoặc quản lý, không phải tài liệu người dùng</td></tr>
+          <tr><td>lofs</td><td>Cho truy cập hệ thống tệp ở một vị trí khác</td><td>Thêm cách nhìn không đồng nghĩa chép nội dung</td></tr>
+        </tbody></table></div>
+
+        <h3 id="gan-he-tep">15.2 · File-System Mounting <span class="vi">Gắn hệ thống tệp vào không gian tên</span></h3>
+        <p>Biết USB có hệ thống tệp chưa làm tên bên trong nó xuất hiện trong cây đang dùng. <dfn>Gắn hệ thống tệp</dfn> (<span class="en">mounting</span>) nối gốc của nó tại một <dfn>điểm gắn</dfn> (<span class="en">mount point</span>). Hệ điều hành nhận thiết bị, kiểu định dạng nếu cần và vị trí gắn; kiểm tra cấu trúc hợp lệ rồi ghi nhận vào bảng mount. Nếu USB chứa <code>baocao.txt</code> ngay dưới gốc và được gắn vào <code>/media/usb</code>, tên dùng từ máy An là <code>/media/usb/baocao.txt</code>. Mount thay cách phân giải tên, không chép các byte vào ổ chính.</p>
+        <figure class="fig" id="hinh-mount">
+          <svg class="teaching-svg wide" viewBox="0 0 660 260" role="img" aria-labelledby="mount-title">
+            <title id="mount-title">Trước mount thư mục usb chứa cu.txt, sau mount nó dẫn tới gốc USB và che tên cũ; tháo mount khôi phục cách nhìn cũ</title>
+            <text x="15" y="22" class="t-b">Trước khi mount</text><text x="355" y="22" class="t-b">Sau khi mount USB</text>
+            <path class="ln-ink" d="M50 56V101H101V151H153V200M101 151H236M391 56V101H442V151H494V200M442 151H584"/>
+            <circle class="nd-soft" cx="50" cy="51" r="18"/><text x="50" y="56" text-anchor="middle">/</text>
+            <text x="110" y="107">media</text><text x="139" y="142">usb</text><text x="163" y="209">cu.txt</text><text x="242" y="157">khac</text>
+            <circle class="nd-soft" cx="391" cy="51" r="18"/><text x="391" y="56" text-anchor="middle">/</text><text x="451" y="107">media</text>
+            <circle class="nd-acc" cx="494" cy="151" r="20"/><text x="494" y="156" text-anchor="middle">usb</text><text x="590" y="157">khac</text>
+            <text x="505" y="209">baocao.txt</text><path class="ln-dash" d="M308 73C396 72 360 150 471 151"/>
+            <path class="nd-ok" d="M242 37h65v56h-65z"/><path class="ln-ok" d="M254 50h40m-40 12h40m-40 12h28"/><text x="275" y="119" text-anchor="middle">gốc USB</text>
+            <text x="15" y="246" class="annotation">cu.txt vẫn trên ổ chính; bị che khi mount. Unmount cho thấy lại cu.txt.</text>
+          </svg>
+          <figcaption><b>Điểm rẽ khi tra đường dẫn.</b> Ở vị trí <code>usb</code>, kernel chuyển sang gốc của hệ thống tệp vừa gắn. Hình dùng chính sách cho mount đè lên thư mục không rỗng; hệ thống khác có thể yêu cầu điểm gắn rỗng.</figcaption>
+        </figure>
+        <p>Hình làm rõ một nhầm lẫn thường gặp: <code>cu.txt</code> biến khỏi cách nhìn hiện tại nhưng chưa bị xóa. Khi tháo gắn, hay <dfn>unmount</dfn> (<span class="en">unmount</span>), nhánh cũ lại hiện ra. Nếu đặt cùng USB ở <code>/backup</code>, đường dẫn đổi nhưng nội dung trên USB không đổi. Mount cũng có thể tự động khi khởi động hoặc khi cắm thiết bị, tùy hệ thống. Giao diện ký tự ổ đĩa như <code>F:</code> trên Windows là một cách tổ chức khác; các phiên bản được sách mô tả còn cho phép gắn volume vào thư mục.</p>
+
+        <h3 id="phan-vung-va-mount">15.3 · Partitions and Mounting <span class="vi">Phân vùng, khởi động và gắn kết</span></h3>
+        <p>Mount vừa nói chỉ áp dụng khi vùng đó có một định dạng hệ thống tệp mà kernel hiểu. Một <dfn>phân vùng thô</dfn> (<span class="en">raw partition</span>) có thể dành cho swap, cơ sở dữ liệu hoặc metadata RAID mà không chứa cấu trúc thư mục thông thường. Ngược lại, vùng có hệ thống tệp được sách gọi là cooked. Với vùng dùng khởi động, còn có bài toán vòng tròn: kernel chứa mã hiểu hệ thống tệp nhưng kernel lại đang là tệp chưa được nạp. Một <dfn>trình nạp khởi động</dfn> (<span class="en">bootstrap loader</span>) đủ nhỏ và đủ hiểu định dạng cần thiết sẽ tìm, nạp rồi chuyển quyền cho kernel.</p>
+        <p>Sau khi kernel chạy, hệ thống tệp gốc được gắn và các volume khác mới có thể được nối vào không gian tên. Một boot loader có thể cho chọn giữa nhiều hệ điều hành nếu nó hỗ trợ đường khởi động tương ứng. Bảng mount trên RAM ghi kiểu hệ thống tệp, thiết bị và nơi gắn để lần tra tên biết phải chuyển sang đâu. Vì thế có phân vùng chứa kernel chưa đủ để khởi động: còn cần thông tin khởi động hợp lệ và thành phần nạp hiểu cách tìm kernel. Mount thành công cũng không thay thế kiểm tra nhất quán khi metadata bị hỏng.</p>
+        <details class="deep"><summary>Đọc thêm · con trỏ mount trong ví dụ UNIX của sách</summary><div class="deep-body">
+          <p>§15.3 mô tả bản inode thư mục trên RAM có cờ điểm mount và tham chiếu tới mục bảng mount; mục này lại dẫn tới superblock của hệ thống tệp được gắn. Khi đi qua điểm đó, kernel tiếp tục tra tên trong hệ thống tệp mới. Đây là cách minh họa quan hệ cấu trúc, không phải cam kết rằng mọi kernel hiện hành dùng đúng một cờ hay đúng cùng cách đặt trường. Bản chất cần nhớ là mối nối giữa một vị trí trong không gian tên và gốc của một hệ thống tệp khác.</p>
+        </div></details>
+
+        <h3 id="chia-se-tep">15.4 · File Sharing <span class="vi">Chia sẻ tệp</span></h3>
+        <p>Mount làm báo cáo có thể được nhìn thấy ở một vị trí, nhưng cộng tác còn cần biết ai đang yêu cầu và quyền nào áp dụng. Chỉ chép tên người dùng vào mỗi tệp là chưa đủ: người dùng có thể đổi tên hiển thị, tham gia nhiều nhóm và đăng nhập từ máy khác. Chia sẻ vì vậy liên kết cấu trúc tên với danh tính, chính sách bảo vệ và cách xử lý các thao tác đồng thời. Trước khi đi qua mạng, ta xét trường hợp nhiều người cùng dùng một máy, nơi hệ điều hành còn kiểm soát thống nhất danh tính của mọi tiến trình.</p>
+
+        <h4 id="nhieu-nguoi-dung">15.4.1 · Multiple Users <span class="vi">Nhiều người dùng</span></h4>
+        <p>Hệ thống lưu <dfn>định danh người dùng</dfn> (<span class="en">user ID, UID</span>) và <dfn>định danh nhóm</dfn> (<span class="en">group ID, GID</span>) với thuộc tính tệp. Khi Bình yêu cầu đọc, kernel so danh tính và các nhóm của Bình với thông tin tệp để chọn quyền thích hợp. Trên một máy, phép so sánh khá rõ ràng. Nhưng USB mang UID 1.000 từ máy An sang máy khác có UID 1.000 thuộc một người khác thì cùng con số không còn cùng người. Chuyển dữ liệu giữa hệ thống cần ánh xạ danh tính hoặc đặt lại quyền sở hữu có chủ đích.</p>
+
+        <h3 id="vfs">15.5 · Virtual File Systems <span class="vi">Lớp hệ thống tệp ảo</span></h3>
+        <p>Đã có nhiều định dạng và nhiều nơi gắn, ta không muốn ứng dụng chọn <code>read_ext4</code>, <code>read_FAT</code> hay <code>read_NFS</code>. <dfn>Lớp hệ thống tệp ảo</dfn> (<span class="en">virtual file system, VFS</span>) tách thao tác chung khỏi cách cài đặt riêng. Giao diện lời gọi hệ thống nhận <code>read</code>; VFS xác định đối tượng và gọi phép đọc đúng cho kiểu hệ thống tệp đó. Một <dfn>nút tệp ảo</dfn> (<span class="en">vnode</span>) trong mô hình của sách đại diện đối tượng đang hoạt động, giúp phân biệt tệp ở các hệ thống khác nhau khi riêng số inode chỉ duy nhất trong từng hệ thống tệp.</p>
+        <p>Với báo cáo trên ổ chính, VFS chuyển tới phần cài đặt cục bộ; với báo cáo trên máy chủ, nó chuyển tới giao thức từ xa. Ba lớp giao diện system call, VFS và cách cài đặt cụ thể giúp thêm định dạng mà không buộc mọi ứng dụng sửa mã. Tuy nhiên, giao diện chung không xóa khác biệt vật lý: lời gọi tới NFS còn chịu lỗi mạng và quy tắc cache của NFS. Việc có cùng tên thao tác <code>read</code> chỉ thống nhất cách yêu cầu; các bảo đảm về độ bền và tính nhất quán vẫn cần được hiểu riêng.</p>
+        <details class="deep"><summary>Đọc thêm · bốn loại đối tượng trong Linux VFS</summary><div class="deep-body">
+          <p>Ví dụ Linux ở §15.5 tách inode object cho một tệp, file object cho một lần đang mở, superblock object cho cả hệ thống tệp và dentry object cho một mục tên trong thư mục. Mỗi loại có bảng phép toán; con trỏ hàm dẫn tới cách cài đặt phù hợp với đối tượng. Hai dentry có thể dẫn tới cùng inode khi có hard link, còn hai file object của hai lần mở độc lập có thể giữ hai độ lệch. Sự phân biệt từng gặp ở Chapter 13 giờ trở thành cấu trúc cụ thể.</p>
+        </div></details>
+
+        <h3 id="he-tep-tu-xa">15.6 · Remote File Systems <span class="vi">Hệ thống tệp từ xa</span></h3>
+        <p>VFS mở được cánh cửa tới dữ liệu trên máy khác, nhưng có nhiều cách chia sẻ với mức tích hợp khác nhau. An có thể tải một bản bằng FTP hay web rồi sửa cục bộ; lúc đó có hai bản cần đồng bộ. Một <dfn>hệ thống tệp phân tán</dfn> (<span class="en">distributed file system, DFS</span>) đưa thư mục từ xa vào giao diện tệp mà ứng dụng đang dùng. Nó giảm công việc chuyển tệp thủ công nhưng thêm bài toán xác thực, cache và thất bại từng phần: máy An vẫn chạy khi máy giữ báo cáo đã không còn liên lạc được.</p>
+
+        <h4 id="client-server">15.6.1 · The Client–Server Model <span class="vi">Mô hình máy khách–máy chủ</span></h4>
+        <p>Trong mô hình này, <dfn>máy chủ</dfn> (<span class="en">server</span>) cung cấp vùng dữ liệu và <dfn>máy khách</dfn> (<span class="en">client</span>) gửi yêu cầu thay người dùng. Một máy có thể vừa phục vụ nhóm này vừa dùng dữ liệu từ máy khác. Máy chủ cần xác định ai được mount và ai được thao tác với từng tệp; biết địa chỉ mạng chưa tự chứng minh danh tính. Trong mô hình dùng UID mà sách minh họa, An là 1.000 ở máy khách nhưng 2.000 ở máy chủ thì gửi số 1.000 có thể bị xét như người khác. Phải thống nhất hoặc ánh xạ danh tính cùng cơ chế xác thực phù hợp.</p>
+
+        <h4 id="dich-vu-thong-tin">15.6.2 · Distributed Information Systems <span class="vi">Dịch vụ thông tin phân tán</span></h4>
+        <p>Nếu có 100 máy, tự cập nhật cùng danh sách người dùng ở từng máy rất dễ lệch. <dfn>Dịch vụ thông tin phân tán</dfn> (<span class="en">distributed information system</span>) cung cấp nguồn tra thống nhất cho những thông tin ấy. DNS ánh xạ tên máy tới địa chỉ; các dịch vụ thư mục có thể cung cấp người dùng, nhóm và tài nguyên. Sách lần lượt dùng NIS, NIS+, Active Directory, Kerberos và LDAP để giải thích sự tập trung hóa tên và xác thực. Đây là bối cảnh công nghệ của ấn bản 2018; cần phân biệt cơ sở dữ liệu tên, giao thức truy vấn và giao thức xác thực, dù chúng phối hợp trong cùng hệ thống.</p>
+        <p>Mục tiêu là An đăng nhập một lần rồi các máy có thể thống nhất An là ai, thay vì chỉ tin chuỗi tên hoặc con số mà máy khách tự gửi. Một dịch vụ tên tập trung cũng làm quản trị đơn giản hơn: đổi nhóm của An tại nguồn thống nhất thay vì sửa 100 bản. Tuy vậy, gom thông tin về một nơi không tự bảo đảm an toàn; đường truyền, xác thực và quản lý thông tin bí mật vẫn quan trọng. Chapter 16–17 sẽ phân tích kỹ các mối đe dọa và nguyên tắc bảo vệ mà ở đây ta mới gặp qua nhu cầu chia sẻ tệp.</p>
+
+        <h4 id="loi-tu-xa">15.6.3 · Failure Modes <span class="vi">Các kiểu sự cố</span></h4>
+        <p>Với ổ cục bộ, lỗi thiết bị, controller hoặc metadata đã có thể làm thao tác thất bại. Qua mạng, còn có thể mất đường truyền, máy chủ khởi động lại hoặc phản hồi bị mất sau khi thao tác đã chạy. Máy khách phải chọn chờ để thử lại hay báo lỗi; một khoảng im lặng không cho biết chắc yêu cầu chưa được thực hiện. Thiết kế <dfn>không giữ trạng thái phiên</dfn> (<span class="en">stateless</span>) cho mỗi yêu cầu mang đủ thông tin để xử lý độc lập. Thiết kế <dfn>có trạng thái</dfn> (<span class="en">stateful</span>) giữ thêm thông tin hoạt động nhưng cần cơ chế khôi phục trạng thái sau sự cố.</p>
+        <p>Giáo trình dùng NFS phiên bản 3 để minh họa phía stateless và nhắc phiên bản 4 có trạng thái để hỗ trợ thêm chức năng. “Không trạng thái” ở đây không có nghĩa máy chủ không có dữ liệu, cache hay cấu hình quyền; nó chủ yếu không cần nhớ lần mở trước để hiểu một yêu cầu dữ liệu tiếp theo. Ví dụ <code>READ(handle, offset=4.096, count=100)</code> đã nói rõ tệp và vùng cần đọc. Nếu phản hồi bị mất và dữ liệu không đổi, gửi lại cùng yêu cầu đọc không làm vị trí trên máy chủ trôi đi thêm 100 byte.</p>
+
+        <h3 id="ngu-nghia-nhat-quan">15.7 · Consistency Semantics <span class="vi">Ngữ nghĩa nhất quán khi chia sẻ</span></h3>
+        <p>Khôi phục sau mất kết nối chưa trả lời câu hỏi Bình nhìn thấy dòng An vừa sửa vào lúc nào. <dfn>Ngữ nghĩa nhất quán</dfn> (<span class="en">consistency semantics</span>) quy định cách các bên quan sát thay đổi của nhau. Một <dfn>phiên tệp</dfn> (<span class="en">file session</span>) là chuỗi truy cập giữa mở và đóng. Có thể ưu tiên một hình ảnh chung được cập nhật ngay, hoặc cho mỗi phiên giữ một hình ảnh để giảm trao đổi. Đây là quy tắc về khả năng quan sát nội dung, khác với tính nhất quán cấu trúc sau crash và khác với bảo đảm dữ liệu đã ghi bền vững.</p>
+
+        <h4 id="unix-semantics">15.7.1 · UNIX Semantics <span class="vi">Ngữ nghĩa UNIX</span></h4>
+        <p>Trong <dfn>ngữ nghĩa UNIX</dfn> (<span class="en">UNIX semantics</span>) mà sách định nghĩa, ghi vào tệp đang mở được nhìn thấy ngay bởi những bên khác cũng mở tệp đó. Nếu An đổi giá trị từ 10 thành 20 rồi Bình đọc cùng vị trí sau đó, Bình thấy 20. Một chế độ chia sẻ còn cho dùng chung con trỏ hiện tại, nên một bên đọc làm vị trí của bên kia tiến theo. Nhưng ngữ nghĩa này không biến một loạt nhiều lần ghi thành giao dịch duy nhất; ứng dụng vẫn cần đồng bộ nếu không muốn các bước cập nhật bị xen kẽ.</p>
+
+        <h4 id="session-semantics">15.7.2 · Session Semantics <span class="vi">Ngữ nghĩa theo phiên</span></h4>
+        <p>Với <dfn>ngữ nghĩa theo phiên</dfn> (<span class="en">session semantics</span>) của Andrew/OpenAFS trong sách, An sửa bản đang mở mà phiên Bình đã mở trước đó vẫn thấy hình ảnh cũ. Sau khi An đóng, các phiên bắt đầu về sau mới thấy thay đổi; phiên đang mở không tự chuyển sang hình ảnh mới. Ví dụ Bình mở lúc giá trị là 10, An sửa thành 20 và đóng, Bình đọc trong phiên cũ vẫn thấy 10; đóng rồi mở lại mới thấy 20. Lợi ích là bớt phối hợp trong từng lần truy cập, đổi lại không thể giả định mọi lần đọc đều thấy ghi mới nhất.</p>
+
+        <h4 id="immutable-semantics">15.7.3 · Immutable-Shared-Files Semantics <span class="vi">Ngữ nghĩa tệp chia sẻ bất biến</span></h4>
+        <p>Một cách loại bỏ xung đột từ gốc là <dfn>tệp chia sẻ bất biến</dfn> (<span class="en">immutable shared file</span>): sau khi công bố chia sẻ, cả nội dung lẫn ý nghĩa của tên đều cố định, tên không được tái dùng cho nội dung khác. Khi cần giá trị 20 thay vì 10, An phải tạo một đối tượng hoặc phiên bản mang tên mới. Bình giữ tên cũ thì luôn nhận 10, không cần hỏi “An đã đóng chưa?”. Việc chỉ đọc làm cache đơn giản hơn, nhưng ứng dụng phải có cách công bố và tìm tên của phiên bản mới thay vì sửa tại chỗ.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Bình mở tệp có giá trị 10; An muốn đổi thành 20. Trong ba lựa chọn “UNIX”, “Theo phiên” và “Bất biến”, Bình đọc trước khi An đóng sẽ thấy gì? Sau khi An đóng, Bình đọc trong phiên cũ rồi mở lại tên cũ: trường hợp nào mới đổi kết quả, trường hợp nào không cho sửa cùng tên ngay từ đầu?</p></div>
+        <div id="mo-phong-nhat-quan" data-lab="semantics"><noscript>Bật JavaScript để so sánh nội dung Bình thấy theo ba ngữ nghĩa chia sẻ.</noscript></div>
+        <p>Trục thời gian giúp tách ba mốc dễ bị trộn: An sửa, An đóng và Bình mở lại. Trong nhánh bất biến, bước sửa cùng tên bị từ chối nên “đóng” không công bố nội dung mới cho tên cũ. Trong nhánh theo phiên, cùng thời điểm có thể tồn tại các hình ảnh khác nhau của một tệp. Mô phỏng giả định không có hai người cùng ghi để chỉ tập trung vào khả năng quan sát; quy tắc giải quyết hai phiên ghi xung đột là một lựa chọn bổ sung, không suy ra chỉ từ ba định nghĩa trên.</p>
+
+        <h3 id="nfs">15.8 · NFS <span class="vi">Hệ thống tệp mạng NFS</span></h3>
+        <p>Từ các lựa chọn nhất quán, ta xem một thiết kế cụ thể là <dfn>hệ thống tệp mạng</dfn> (<span class="en">Network File System, NFS</span>). Nó cho máy khách gắn thư mục máy chủ vào cây cục bộ rồi truy cập qua giao diện tệp quen thuộc. <b>Phạm vi mục này là mô hình NFS phiên bản 3 và ví dụ Solaris trong §15.8 của sách.</b> Không nên chuyển mọi mô tả về stateless, cache hay giao thức mount riêng sang NFS phiên bản 4. Mục tiêu là theo được đường yêu cầu và thấy vì sao sự trong suốt về tên không tạo được sự trong suốt hoàn toàn về lỗi và tính nhất quán.</p>
+
+        <h4 id="nfs-overview">15.8.1 · Overview <span class="vi">Tổng quan</span></h4>
+        <p>Máy An gắn <code>server:/export/nhom</code> vào <code>/nhom</code>, nên tài liệu thành <code>/nhom/OS/baocao.txt</code>. Lúc mount phải biết máy chủ và thư mục nguồn; sau đó ứng dụng không cần tự viết mã mạng. Các máy vẫn độc lập và có thể có cách mount khác nhau. Yêu cầu từ xa đi bằng <dfn>lời gọi thủ tục từ xa</dfn> (<span class="en">remote procedure call, RPC</span>); <dfn>biểu diễn dữ liệu ngoài</dfn> (<span class="en">external data representation, XDR</span>) thống nhất mã hóa dữ liệu trao đổi giữa kiến trúc khác nhau. Điều này che khác biệt biểu diễn, không buộc các máy dùng cùng định dạng ổ.</p>
+        <p>Mount có thể xếp tầng, nhưng không mặc nhiên có tính bắc cầu. Nếu An mount thư mục từ S1 và S1 lại mount một hệ thống tệp S2 ở bên trong nó, An không tự có mount của S2; cách nhìn của An do các mount An thiết lập quyết định. Ví dụ An có thể tự gắn S2 lên <code>/nhom/du-lieu</code> để tạo nhánh riêng. Quy tắc ấy sẽ giải thích vì sao tra đường dẫn cần đi từng thành phần ở phía máy khách: máy chủ không biết đầy đủ mọi điểm rẽ trong không gian tên cục bộ của An.</p>
+
+        <h4 id="nfs-mount">15.8.2 · The Mount Protocol <span class="vi">Giao thức mount</span></h4>
+        <p>Để tạo mối nối ban đầu, máy khách gửi tên máy chủ và thư mục muốn gắn. Dịch vụ mount trên máy chủ kiểm tra <dfn>danh sách xuất chia sẻ</dfn> (<span class="en">export list</span>): vùng nào cho chia sẻ, máy nào được dùng và quyền ở mức xuất chia sẻ. Nếu hợp lệ, máy khách nhận <dfn>thẻ tệp NFS</dfn> (<span class="en">NFS file handle</span>) của thư mục gốc được gắn và ghi mối nối vào bảng mount. Thẻ mang thông tin đủ để máy chủ nhận diện đối tượng; nó không phải số descriptor 3 trong bảng tiến trình của An và cũng không phải toàn bộ chuỗi đường dẫn.</p>
+        <p>Trong cách giải thích UNIX của sách, handle kết hợp định danh hệ thống tệp và thông tin nhận diện inode. Máy chủ có thể giữ danh sách máy khách đã mount để quản trị hoặc báo lịch dừng, nhưng danh sách ấy không phải trạng thái cần có để hiểu mọi lần đọc sau đó. Chính sự phân biệt “thông tin quản trị” với “trạng thái bắt buộc để xử lý I/O” giải thích vì sao một dịch vụ được gọi stateless vẫn có bảng hoặc cache trên RAM. Sau khi mount, kiểm tra quyền trên các thao tác tệp vẫn cần diễn ra theo danh tính yêu cầu.</p>
+
+        <h4 id="nfs-protocol">15.8.3 · The NFS Protocol <span class="vi">Giao thức thao tác tệp</span></h4>
+        <p>Giao thức cung cấp các thủ tục tìm tên, đọc mục thư mục, thao tác liên kết và thư mục, lấy hoặc đặt thuộc tính, đọc và ghi dữ liệu. Trong mô hình NFSv3 không có RPC open/close tương ứng trực tiếp với cặp lời gọi ở ứng dụng: máy khách giữ trạng thái lần mở cần cho ứng dụng, còn mỗi yêu cầu tới máy chủ mang handle, độ lệch và số lượng. Vì vậy <code>READ(H, 4.096, 100)</code> luôn chỉ cùng vùng 100 byte, không phụ thuộc một “vị trí đọc gần nhất” mà máy chủ phải nhớ cho An.</p>
+        <p>Mất phản hồi khiến yêu cầu có thể bị gửi lại, nên cần chú ý <dfn>tính lặp không đổi hiệu lực</dfn> (<span class="en">idempotence</span>): thực hiện lại không gây thêm tác động khác lần đầu. Đọc cùng vùng là ví dụ đơn giản nếu dữ liệu không đổi; lệnh “tăng giá trị thêm 1” thì không có tính ấy. Cơ chế nhận diện yêu cầu trùng hỗ trợ xử lý, nhưng không biến mọi thao tác thành một giao dịch ứng dụng nguyên tử. Một lần ghi lớn có thể bị chia thành nhiều RPC và xen kẽ với bên ghi khác; phối hợp khóa trong mô hình sách cần dịch vụ bổ sung.</p>
+        <p>Điều cốt lõi về độ bền là máy khách phải biết khi nào có thể bỏ bản dữ liệu ghi đang giữ, kể cả khi máy chủ khởi động lại. Sách dùng đường ghi đã ổn định trước khi xác nhận để giải thích mục tiêu này. Đặc tả NFSv3 còn phân biệt ghi ổn định và ghi chưa ổn định, nên không nên biến đường giải thích đơn giản thành khẳng định mọi WRITE đều đã nằm bền vững trên ổ. Tương tự, thẻ dùng giao diện chung không làm máy chủ và máy khách có chung cache; mỗi bên vẫn phải thực hiện nghĩa vụ của mình.</p>
+        <details class="deep"><summary>Đọc thêm · đối chiếu NFSv3 với đặc tả gốc</summary><div class="deep-body">
+          <p>Ghi chú bổ sung ngoài phần trình bày của giáo trình: <a href="https://www.rfc-editor.org/rfc/rfc1813#section-3.3.7">RFC 1813, §3.3.7</a> có các mức <code>UNSTABLE</code>, <code>DATA_SYNC</code>, <code>FILE_SYNC</code>; thủ tục <a href="https://www.rfc-editor.org/rfc/rfc1813#section-3.3.21">COMMIT ở §3.3.21</a> giúp ổn định ghi đã trì hoãn. Máy khách phải xét mức server trả về và cơ chế khôi phục khi server khởi động lại. Vì thế “đã nhận WRITE” khác với “đã đạt độ bền yêu cầu”. Đây là làm rõ đặc tả NFSv3, không phải cập nhật sang phiên bản mới.</p>
+          <p>Số 8 KiB cho một lần đọc/ghi và các mốc cache ở ví dụ sách không phải giới hạn chung cho mọi triển khai NFSv3. <a href="https://www.rfc-editor.org/rfc/rfc1813#section-3.3.19">FSINFO trong RFC 1813, §3.3.19</a> cung cấp thông tin kích thước truyền. Bài học dùng yêu cầu 100 byte và đếm RPC logic để tập trung vào đường đi, không suy số gói mạng từ kích thước ấy. Kích thước bản tin giao thức cũng không đồng nhất với kích thước một khung mạng bên dưới.</p>
+        </div></details>
+
+        <h4 id="nfs-path">15.8.4 · Path-Name Translation <span class="vi">Phân giải đường dẫn</span></h4>
+        <p>Với <code>/nhom/OS/baocao.txt</code>, kernel tra phần cục bộ tới điểm mount <code>/nhom</code>, lấy handle gốc H0 rồi dùng <code>LOOKUP(H0, "OS")</code> để nhận H1. Tiếp theo <code>LOOKUP(H1, "baocao.txt")</code> trả handle tệp H2. Đi từng thành phần giữ quyền cho máy khách nhận ra một mount xếp tầng trước khi tiếp tục. Gửi nguyên phần đuôi cho S1 sẽ bỏ qua một điểm rẽ chỉ An biết. Cache tra tên có thể giữ các kết quả này, giảm số RPC ở những lần mở sau nếu thông tin còn được coi hợp lệ.</p>
+        <div class="box predict"><div class="box-h">Đoán trước</div><p>Mount đã xong và đường dẫn còn hai thành phần từ xa <code>OS/baocao.txt</code>. Với cache lạnh, cần mấy LOOKUP trước READ? Trong “Đọc lại, cache hợp lệ”, có cần gửi lại READ không? Trong “Mất phản hồi READ”, yêu cầu đọc đã chạy ở máy chủ nhưng phản hồi mất: gửi lại cùng handle và offset có làm đọc lệch sang 100 byte tiếp theo không?</p></div>
+        <div id="mo-phong-nfs" data-lab="nfs"><noscript>Bật JavaScript để theo đường LOOKUP và READ từ máy khách tới máy chủ.</noscript></div>
+        <p>Trong trục trao đổi, một mũi tên yêu cầu và phản hồi là một cặp RPC logic, không phải cam kết chỉ dùng hai gói mạng. Nhánh cache lạnh có hai LOOKUP rồi một READ; nhánh phản hồi mất phát lại chính READ ở offset 0, vì máy chủ không giữ con trỏ đọc của phiên. Nhánh đọc lại không có RPC mới khi cả tra tên, thuộc tính và dữ liệu đều còn hợp lệ theo giả định đã ghi. Thay đổi giả định cache hoặc có ghi đồng thời sẽ đổi hành vi, nên mô phỏng không dùng để suy bảo đảm nhất quán của mọi máy NFS.</p>
+
+        <h4 id="nfs-remote">15.8.5 · Remote Operations <span class="vi">Thao tác từ xa và cache</span></h4>
+        <p>Đường đi vừa theo là ứng dụng → VFS máy khách → NFS/RPC/XDR → máy chủ → VFS → hệ thống tệp cục bộ, rồi dữ liệu quay lại. Nhưng một lời gọi không luôn tương ứng một RPC: cache có thể phục vụ tại chỗ, đọc đón trước có thể lấy nhiều dữ liệu hơn yêu cầu, ghi trì hoãn có thể gom nhiều lần ghi. Máy khách giữ cả cache thuộc tính và cache khối; dữ liệu cache chỉ nên dùng khi thuộc tính tương ứng còn hợp lệ theo chính sách. Việc xác thực lại metadata vì vậy là một phần quan trọng của hành vi thực tế.</p>
+        <p>Cache cải thiện tốc độ nhưng làm NFS trong ví dụ sách không hoàn toàn theo UNIX semantics hay session semantics của Andrew. Mở lại chỉ quan sát được những thay đổi đã tới máy chủ và được cơ chế kiểm tra phát hiện; một phiên đang mở ở máy khác có thể còn thấy cũ. Sách nêu các mốc 60 giây cho thuộc tính và khả năng chậm thấy tên mới tới 30 giây như bối cảnh triển khai được mô tả, không phải hằng số của mọi hệ thống. Câu hỏi đúng luôn là cache nào đang dùng, khi nào bị kiểm tra lại và sửa đổi đã tới đâu.</p>
+
+        <h3 id="tong-ket-15">15.9 · Summary <span class="vi">Tên thống nhất, cơ chế và bảo đảm cần hiểu riêng</span></h3>
+        <p>Máy An có thể nhìn ổ chính, USB và thư mục máy chủ qua cùng giao diện, nhờ mount nối không gian tên và VFS chọn cách cài đặt. Tuy nhiên, danh tính phải nhất quán giữa nơi yêu cầu và nơi xét quyền; cache và giao thức phải có quy tắc quan sát dữ liệu; sự cố mạng phải có cách chờ, báo lỗi hoặc thử lại. NFS cho thấy việc giấu đường truyền khỏi ứng dụng không loại bỏ các đánh đổi này. Ta đã nối được câu hỏi “tệp nằm ở đâu?” với câu hỏi “ai thấy phiên bản nào, vào lúc nào?”.</p>
+      </section>
+      <section aria-labelledby="ghi-nho">
+        <h2 id="ghi-nho"><span class="sec">↺</span><span>Summary &amp; Review <span class="vi">Tổng kết và ôn tập</span></span></h2>
+        <p>Buổi học đi từ cách nhìn một tài liệu tới cách giữ các lời hứa về nó. Chapter 13 tách tên, đối tượng, lần mở, quyền và kiểu truy cập. Chapter 14 biến độ lệch trong tệp thành khối thật, quản lý khối rảnh và giải quyết xung đột giữa hiệu năng với phục hồi. Chapter 15 ghép nhiều hệ thống tệp, rồi xét danh tính, lỗi mạng và khả năng quan sát thay đổi. Ba câu hỏi “tên nào, khối nào, phiên bản nào” vì vậy không thuộc một bảng duy nhất mà được nhiều cấu trúc phối hợp trả lời.</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Vấn đề → cơ chế → hệ quả dẫn tới bước sau.</caption><thead><tr><th scope="col">Vấn đề</th><th scope="col">Cơ chế</th><th scope="col">Hệ quả và câu hỏi kế tiếp</th></tr></thead><tbody>
+          <tr><td>Người dùng nhớ tên, thiết bị hiểu khối</td><td>Thư mục, định danh, FCB/inode</td><td>Phải giữ tên tách khỏi vị trí và trạng thái đang mở</td></tr>
+          <tr><td>Không muốn tra đường dẫn mỗi lần đọc</td><td>Open, descriptor/handle và bảng tệp mở</td><td>Cần quản lý độ lệch, quyền và tuổi thọ tham chiếu</td></tr>
+          <tr><td>Tệp tăng dần và cần truy cập bất kỳ</td><td>Liên tục/extent, liên kết/FAT, chỉ mục</td><td>Đánh đổi phân mảnh, metadata và số I/O</td></tr>
+          <tr><td>Khối đã bỏ phải dùng lại an toàn</td><td>Bitmap, danh sách, grouping, counting, space map; TRIM</td><td>Phải nhất quán với thông tin khối đã cấp và các snapshot</td></tr>
+          <tr><td>Thiết bị chậm so với RAM</td><td>Cache thống nhất, read-ahead, free-behind, ghi trì hoãn</td><td>Phân biệt đã sửa trên RAM với đã bền vững</td></tr>
+          <tr><td>Crash giữa nhiều cập nhật</td><td>Kiểm tra, nhật ký giao dịch, ghi khối mới và đổi gốc</td><td>Giữ cấu trúc đúng; mất thiết bị vẫn cần sao lưu</td></tr>
+          <tr><td>Nhiều nơi lưu dùng cùng giao diện</td><td>Mount và VFS</td><td>Thống nhất yêu cầu nhưng vẫn có khác biệt về bảo đảm</td></tr>
+          <tr><td>Nhiều người, nhiều máy cùng dùng tệp</td><td>UID/GID, ACL, dịch vụ tên, ngữ nghĩa nhất quán, NFS</td><td>Cần hiểu danh tính, cache, phiên bản và thử lại khi lỗi</td></tr>
+        </tbody></table></div>
+        <div class="box recap"><div class="box-h">Kể lại hành trình của baocao.txt</div>
+          <p>An mở báo cáo 10.000 byte: thư mục đưa tên tới inode, bảng mở giữ độ lệch, ánh xạ khối đưa byte cần đọc tới đúng phần dữ liệu. Bình có thêm tên dùng chung mà không nhận một bản chép độc lập. An sửa trong RAM rồi hệ thống phải ghi bền vững theo chính sách; nhật ký hoặc cây phiên bản giúp phục hồi khi crash, snapshot giữ bản cũ và bản sao lưu độc lập giúp khi mất ổ. Khi báo cáo chuyển lên máy chủ, mount và VFS giữ cách gọi quen thuộc, còn NFS, danh tính và quy tắc cache quyết định đường đi và phiên bản Bình quan sát được.</p>
+        </div>
+        <p>Câu chuyện kết thúc ở một ranh giới mới: hệ thống đã biết ai được đọc và ghi, nhưng làm sao tin đúng danh tính, ngăn kẻ tấn công và giữ quyền hạn ở mức cần thiết? Buổi 7, Chapter 16–17 về Security &amp; Protection, sẽ mở rộng từ quyền của một tệp sang an ninh và bảo vệ của cả hệ thống. Trước khi sang buổi đó, hãy dùng các câu dưới đây để kiểm tra xem bạn đang giải thích được cơ chế hay mới chỉ nhận ra tên của nó.</p>
+
+        <h3 id="tu-kiem-tra">Practice Exercises <span class="vi">Câu hỏi và bài tập tự kiểm tra</span></h3>
+        <p>Hãy ghi dự đoán hoặc phép tính trước khi mở lời giải. Các câu tự soạn dùng đúng giả định đã nêu trong đề; đặc biệt, đừng cộng I/O mở tệp vào bài chỉ yêu cầu đếm I/O dữ liệu. Khi trả lời về cache hay phục hồi, hãy chỉ rõ trạng thái nằm trên RAM, vị trí chính hay nhật ký bền vững. Những phân biệt ấy quan trọng hơn việc nhớ một con số kết quả, vì thay giả định thì cùng một thao tác có thể có chi phí và bảo đảm khác nhau.</p>
+        <details class="quiz"><summary><span class="q">1. An có descriptor 3, Bình cũng có descriptor 3. Có thể kết luận họ mở cùng tệp không? Nếu mở độc lập cùng tệp và An đọc 100 byte, vị trí của Bình là bao nhiêu?</span></summary><div class="ans"><p>Không: số descriptor chỉ có nghĩa trong bảng của tiến trình tương ứng. Nếu hai lần mở độc lập cùng bắt đầu ở 0 và chỉ An đọc, vị trí của An là 100, Bình vẫn là 0. Dùng chung nội dung hoặc metadata không tự làm hai lần mở dùng chung độ lệch. Trường hợp nhân bản thẻ cùng một trạng thái mở cần được xét riêng.</p></div></details>
+        <details class="quiz"><summary><span class="q">2. Khối 512 byte, tệp 1.949 byte cần mấy khối và thừa bao nhiêu? Với báo cáo 10.000 byte và khối 4 KiB thì sao?</span></summary><div class="ans"><p>Ví dụ sách cần <code>ceil(1.949/512)=4</code> khối, thừa <code>2.048−1.949=99</code> byte. Báo cáo cần ba khối, thừa <code>12.288−10.000=2.288</code> byte. Cả hai là phân mảnh trong: chỗ đã cấp nhưng không chứa nội dung hợp lệ của tệp, khác với những lỗ rảnh giữa các vùng cấp phát.</p></div></details>
+        <details class="quiz"><summary><span class="q">3. Bản ghi cố định dài 128 byte, đánh số từ 0. Bản ghi 37 bắt đầu ở đâu? Với khối 4.096 byte, nó ở khối logic nào và lệch bao nhiêu trong khối?</span></summary><div class="ans"><p>Độ lệch là <code>37×128=4.736</code>. Chia cho 4.096 được khối logic 1 và độ lệch 640. Đây vẫn là tọa độ trong tệp; cần cấu trúc cấp phát để biết khối logic 1 tương ứng địa chỉ nào trên thiết bị. Truy cập trực tiếp không trao địa chỉ toàn ổ cho chương trình.</p></div></details>
+        <details class="quiz"><summary><span class="q">4. Inode 42 có hai hard link, trong đó một tên là baocao.txt; một symlink riêng chứa đường dẫn tới baocao.txt. Xóa tên ấy thì những gì còn hoạt động?</span></summary><div class="ans"><p>Hard link còn lại vẫn dẫn tới inode 42 và số liên kết cứng giảm từ 2 xuống 1. Symlink không tăng số liên kết cứng, nên nó tra tên đã mất và trở thành liên kết treo, dù đối tượng 42 còn tồn tại dưới tên khác. Nếu có tệp mới được tạo dưới đường dẫn cũ, symlink có thể dẫn tới tệp mới, cho thấy nó lưu tên chứ không ghim định danh 42.</p></div></details>
+        <details class="quiz"><summary><span class="q">5. Hai thư mục A và B trỏ tới nhau, nhưng không còn đường từ gốc tới chúng. Vì sao đếm tham chiếu không thu hồi được? Cách đánh dấu từ gốc giúp gì?</span></summary><div class="ans"><p>Mỗi thư mục vẫn được thư mục kia tham chiếu, nên số đếm không về 0. Thu gom đánh dấu bắt đầu từ gốc sẽ không tới được A hoặc B; lượt thu hồi nhận ra chúng không còn thuộc phần sử dụng được. Đây là lý do chu trình làm thu hồi khó hơn, và vì sao nhiều thiết kế hạn chế liên kết thư mục hoặc không đi theo chúng khi duyệt.</p></div></details>
+        <details class="quiz"><summary><span class="q">6. Tệp có quyền 640, An là chủ, Bình thuộc nhóm và Lan thuộc lớp “other”. Ai đọc, ghi, thực thi được? Vì sao vẫn phải xét thư mục cha?</span></summary><div class="ans"><p>An đọc và ghi, Bình đọc, Lan không có quyền; không ai được quyền thực thi từ bộ bit này. Quyền tệp chưa bảo đảm tới được nó: việc phân giải đường dẫn còn cần quyền tìm/đi qua các thư mục. Liệt kê tên và sửa các mục tên cũng là quyền của thư mục, nên không thể dùng riêng bit ghi ở tệp để suy đầy đủ quyền đổi hoặc xóa tên.</p></div></details>
+        <details class="quiz"><summary><span class="q">7. Hai tiến trình ánh xạ chia sẻ cùng trang báo cáo ở hai địa chỉ ảo khác nhau. An ghi một byte; việc Bình thấy byte mới có chứng minh byte đã bền vững trên ổ không?</span></summary><div class="ans"><p>Không. Cả hai có thể trỏ tới cùng khung vật lý nên thấy dữ liệu mới trong RAM, nhưng trang bẩn có thể chưa được ghi trả. Tính quan sát giữa tiến trình, sự phối hợp khi cùng sửa và độ bền sau mất điện là ba yêu cầu khác nhau. Ánh xạ riêng copy-on-write còn tạo bản riêng khi ghi và không công bố sửa đổi cho ánh xạ còn lại.</p></div></details>
+        <details class="quiz"><summary><span class="q">8. Mô tả đã ở RAM, dữ liệu chưa cache. Đọc khối logic 3, đánh số từ 0, tốn mấy lần đọc với liên tục, liên kết thuần và chỉ mục một cấp lạnh?</span></summary><div class="ans"><p>Liên tục tính <code>b+3</code> rồi đọc một khối. Liên kết thuần chỉ biết đầu phải đọc bốn khối để đi tới mục thứ tư. Chỉ mục lạnh đọc một khối bảng rồi một khối dữ liệu, tổng hai. Nếu bảng chỉ mục hoặc FAT đã cache, việc tìm địa chỉ không cần đọc bảng từ ổ nữa; không được cộng cùng một chi phí metadata bất kể giả định cache.</p></div></details>
+        <details class="quiz"><summary><span class="q">9. Khối chỉ mục 4 KiB, con trỏ 4 byte: một cấp trỏ được bao nhiêu dữ liệu? Trong inode 12 con trỏ trực tiếp, khối logic 12 và 1.036 đi qua mức nào?</span></summary><div class="ans"><p>Một bảng có <code>4.096/4=1.024</code> mục và trỏ 4 MiB dữ liệu. Khối 0–11 là trực tiếp; 12 là đầu vùng gián tiếp đơn. Vùng đơn gồm 1.024 khối, nên <code>12+1.024=1.036</code> là đầu vùng gián tiếp kép. Khi inode ở RAM, bảng đều lạnh và dữ liệu chưa cache, hai yêu cầu tương ứng cần hai và ba lần đọc, gồm bảng cần thiết và dữ liệu đích.</p></div></details>
+        <details class="quiz"><summary><span class="q">10. Volume 1 TiB dùng khối 4 KiB cần bitmap bao nhiêu MiB? Có chín khối rảnh trong các dải 2–4, 7–8, 12–15, có cấp được năm khối liên tiếp không?</span></summary><div class="ans"><p>Có <code>2⁴⁰/2¹²=2²⁸</code> khối, mỗi khối một bit nên bitmap là <code>2²⁵</code> byte = 32 MiB. Với ba dải trên, dài nhất chỉ bốn khối nên yêu cầu năm liên tiếp thất bại dù tổng chín. Nếu trả thêm 5 và 6 thì dải 2–8 dài bảy khối, đủ cấp. Theo quy ước của sách, bit rảnh là 1.</p></div></details>
+        <details class="quiz"><summary><span class="q">11. Counting lưu dải (12,4). Cấp hai khối đầu còn lại gì? Khác grouping thế nào, và vì sao SSD vẫn cần thông báo TRIM?</span></summary><div class="ans"><p>Counting còn <code>(14,2)</code>, vì nó mã hóa một dải liên tiếp bằng đầu và độ dài. Grouping giữ nhiều địa chỉ có thể không liền nhau, với một địa chỉ dẫn tới nhóm sau. Cả hai quản lý chỗ trống ở tầng hệ thống tệp; SSD không tự biết một khối logic đã bỏ nên cần thông báo để khỏi tiếp tục giữ hoặc di chuyển dữ liệu không còn cần trong quá trình quản lý flash.</p></div></details>
+        <details class="quiz"><summary><span class="q">12. Cache chứa 64 MiB, An ghi liên tục 2 GiB. Vì sao tốc độ ghi đầu tiên cao không duy trì mãi? Cache thống nhất tránh lãng phí gì?</span></summary><div class="ans"><p>Ghi bất đồng bộ ban đầu có thể chỉ chép vào RAM, nhưng khi dữ liệu đến nhanh hơn tốc độ đẩy xuống ổ, cache đầy và ứng dụng phải chịu giới hạn của thiết bị. Cache thống nhất giúp đường mmap và read/write dùng chung dữ liệu, tránh giữ cùng trang hai lần và giảm sao chép, đồng thời tránh phải giữ hai bản cache nội dung nhất quán với nhau.</p></div></details>
+        <details class="quiz"><summary><span class="q">13. Giao dịch metadata đã ghi đủ nhật ký và commit bền vững, chỉ bitmap được áp dụng thì crash. Mô hình redo phục hồi ra sao? Có bảo đảm nội dung mới nhất của báo cáo không?</span></summary><div class="ans"><p>Phát lại giao dịch đã commit, đặt bitmap, inode và mục tên về cùng trạng thái đích. Đặt lại giá trị đã đặt phải an toàn khi lặp. Nhật ký chưa commit bị bỏ trong mô hình không áp dụng trước commit. Vì đây là nhật ký metadata, kết quả bảo đảm cấu trúc nhất quán chứ không tự bảo đảm mọi byte nội dung mới nhất; muốn kết luận về nội dung cần biết chính sách ghi dữ liệu và thứ tự bền vững.</p></div></details>
+        <details class="quiz"><summary><span class="q">14. Snapshot giữ A, B, C; bản hiện hành đổi B thành B′. Xóa snapshot có thể trả B khi nào? Snapshot có thay bản sao lưu độc lập được không?</span></summary><div class="ans"><p>Chỉ trả B khi không còn bản hiện hành, snapshot, clone hoặc tham chiếu cần giữ nào dùng nó. Nếu bản hiện hành đã chuyển sang B′ và snapshot là bên cuối giữ B thì xóa snapshot cho phép thu hồi B. Snapshot trên cùng thiết bị không giải quyết mất toàn bộ thiết bị; bản sao lưu độc lập còn bảo vệ khỏi lớp sự cố ấy. Nếu dùng full ngày 1 và incremental ngày 2, 3 thì cần đủ chuỗi để khôi phục đến ngày 3.</p></div></details>
+        <details class="quiz"><summary><span class="q">15. Mount USB lên /media/usb làm cu.txt cũ biến mất khỏi cách nhìn. Nó đã bị xóa chưa? VFS tham gia thế nào khi đọc tệp mới ở đó?</span></summary><div class="ans"><p>Theo chính sách cho phép mount đè trong hình, tệp cũ bị che và hiện lại sau unmount. Kernel dùng mối nối tại điểm mount để sang gốc hệ thống tệp USB; VFS gọi cách cài đặt thích hợp của hệ thống tệp đó. Mount không sao chép dữ liệu và VFS không chuyển đổi định dạng USB thành định dạng ổ chính. Một hệ thống có thể chọn cấm mount lên thư mục không rỗng.</p></div></details>
+        <details class="quiz"><summary><span class="q">16. Bình đã mở lúc giá trị là 10; An ghi 20 rồi đóng. Bình đọc trước khi An đóng, đọc tiếp trong phiên cũ và mở lại tên cũ: ba ngữ nghĩa cho kết quả gì?</span></summary><div class="ans"><p>UNIX cho thấy 20 sau lần ghi của An trong cả ba lần quan sát đã nêu. Session cho Bình thấy 10 trong phiên cũ, kể cả sau khi An đóng; phiên mở mới sau đó thấy 20. Với immutable-shared-files, An không được thay nội dung cùng tên đã công bố, nên tên cũ tiếp tục cho 10; nội dung 20 cần tên hoặc phiên bản mới. Các kết quả giả định không có bên ghi khác và các thao tác theo thứ tự đề bài.</p></div></details>
+        <details class="quiz"><summary><span class="q">17. NFSv3 đã mount, cache lạnh, còn OS/baocao.txt phía xa. Đọc 100 byte tại offset 0 cần những RPC nào? Mất phản hồi READ rồi thử lại có phải đọc từ offset 100 không?</span></summary><div class="ans"><p>Trong mô hình bài học: LOOKUP thư mục OS, LOOKUP baocao.txt, rồi READ với handle tệp, offset 0, count 100. Đây là ba yêu cầu RPC logic, chưa đếm mount, xác thực lại hay RPC phụ của triển khai khác. Thử lại READ vẫn gửi offset 0; máy chủ không dùng con trỏ phiên để tự tiến sang 100. Giả định dữ liệu không đổi, kết quả là cùng vùng; stateless không có nghĩa tự động giải quyết mọi xung đột hoặc mọi kiểu thao tác lặp.</p></div></details>
+
+        <h3 id="thuat-ngu">Glossary <span class="vi">Bảng thuật ngữ Anh–Việt</span></h3>
+        <p>Các thuật ngữ được định nghĩa trong bài, sắp theo tên tiếng Anh; cột cuối dẫn tới nơi giải thích. Khi ôn, hãy thử tự nối một thuật ngữ với vấn đề nó giải quyết và giới hạn của nó. Chẳng hạn descriptor dẫn tới trạng thái của lần sử dụng, inode mô tả đối tượng, còn NFS handle nhận diện đối tượng ở phía máy chủ. Nếu chỉ dịch cả ba thành một kiểu “mã tệp”, ta sẽ đánh mất những khác biệt cần để hiểu đường đi của một lần đọc.</p>
+        <details class="deep"><summary>Đọc thêm · tra cứu 102 thuật ngữ</summary><div class="deep-body"><div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">English</th><th scope="col">Tiếng Việt</th><th scope="col">Mục</th></tr></thead><tbody>
+<tr><th scope="row" lang="en">absolute path name</th><td>Đường dẫn tuyệt đối</td><td><a href="#thu-muc-cay">13.3.3</a></td></tr>
+<tr><th scope="row" lang="en">access method</th><td>Phương pháp truy cập</td><td><a href="#cach-truy-cap">13.2</a></td></tr>
+<tr><th scope="row" lang="en">access-control list, ACL</th><td>danh sách kiểm soát truy cập</td><td><a href="#kiem-soat-quyen">13.4.2</a></td></tr>
+<tr><th scope="row" lang="en">advisory locking</th><td>khóa khuyến nghị</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">allocation methods</th><td>phương pháp cấp phát</td><td><a href="#cap-phat-khoi">14.4</a></td></tr>
+<tr><th scope="row" lang="en">asynchronous write</th><td>ghi bất đồng bộ</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">bit vector</th><td>vectơ bit</td><td><a href="#bitmap-tep">14.5.1</a></td></tr>
+<tr><th scope="row" lang="en">boot control block</th><td>khối điều khiển khởi động</td><td><a href="#cau-truc-tren-o">14.2.1</a></td></tr>
+<tr><th scope="row" lang="en">bootstrap loader</th><td>trình nạp khởi động</td><td><a href="#phan-vung-va-mount">15.3</a></td></tr>
+<tr><th scope="row" lang="en">buffer cache</th><td>Cache bộ đệm</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">client</th><td>máy khách</td><td><a href="#client-server">15.6.1</a></td></tr>
+<tr><th scope="row" lang="en">clone</th><td>bản nhân có thể sửa</td><td><a href="#wafl">14.8</a></td></tr>
+<tr><th scope="row" lang="en">cluster</th><td>cụm</td><td><a href="#cap-phat-lien-ket">14.4.2</a></td></tr>
+<tr><th scope="row" lang="en">commit</th><td>xác nhận giao dịch</td><td><a href="#nhat-ky-tep">14.7.2</a></td></tr>
+<tr><th scope="row" lang="en">consistency checker</th><td>Bộ kiểm tra tính nhất quán</td><td><a href="#kiem-tra-nhat-quan">14.7.1</a></td></tr>
+<tr><th scope="row" lang="en">consistency semantics</th><td>Ngữ nghĩa nhất quán</td><td><a href="#ngu-nghia-nhat-quan">15.7</a></td></tr>
+<tr><th scope="row" lang="en">contiguous allocation</th><td>cấp phát liên tục</td><td><a href="#cap-phat-lien-tuc-tep">14.4.1</a></td></tr>
+<tr><th scope="row" lang="en">counting</th><td>Đếm đoạn</td><td><a href="#dem-doan-trong">14.5.4</a></td></tr>
+<tr><th scope="row" lang="en">current directory</th><td>thư mục hiện hành</td><td><a href="#thu-muc-cay">13.3.3</a></td></tr>
+<tr><th scope="row" lang="en">direct access</th><td>truy cập trực tiếp</td><td><a href="#truc-tiep">13.2.2</a></td></tr>
+<tr><th scope="row" lang="en">directory</th><td>Thư mục</td><td><a href="#cau-truc-thu-muc">13.3</a></td></tr>
+<tr><th scope="row" lang="en">distributed file system, DFS</th><td>hệ thống tệp phân tán</td><td><a href="#he-tep-tu-xa">15.6</a></td></tr>
+<tr><th scope="row" lang="en">distributed information system</th><td>Dịch vụ thông tin phân tán</td><td><a href="#dich-vu-thong-tin">15.6.2</a></td></tr>
+<tr><th scope="row" lang="en">exclusive lock</th><td>khóa độc quyền</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">export list</th><td>danh sách xuất chia sẻ</td><td><a href="#nfs-mount">15.8.2</a></td></tr>
+<tr><th scope="row" lang="en">extent</th><td>đoạn cấp phát</td><td><a href="#cap-phat-lien-tuc-tep">14.4.1</a></td></tr>
+<tr><th scope="row" lang="en">external data representation, XDR</th><td>biểu diễn dữ liệu ngoài</td><td><a href="#nfs-overview">15.8.1</a></td></tr>
+<tr><th scope="row" lang="en">external fragmentation</th><td>phân mảnh ngoài</td><td><a href="#cap-phat-lien-tuc-tep">14.4.1</a></td></tr>
+<tr><th scope="row" lang="en">file</th><td>tệp</td><td><a href="#khai-niem-tep">13.1</a></td></tr>
+<tr><th scope="row" lang="en">file attributes</th><td>thuộc tính tệp</td><td><a href="#thuoc-tinh-tep">13.1.1</a></td></tr>
+<tr><th scope="row" lang="en">file control block, FCB</th><td>Khối điều khiển tệp</td><td><a href="#phan-lop-tep">14.1</a></td></tr>
+<tr><th scope="row" lang="en">file descriptor</th><td>bộ mô tả tệp</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">file handle</th><td>thẻ truy cập tệp</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">file lock</th><td>Khóa tệp</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">file pointer</th><td>con trỏ vị trí tệp</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">file session</th><td>phiên tệp</td><td><a href="#ngu-nghia-nhat-quan">15.7</a></td></tr>
+<tr><th scope="row" lang="en">file-allocation table, FAT</th><td>bảng cấp phát tệp</td><td><a href="#cap-phat-lien-ket">14.4.2</a></td></tr>
+<tr><th scope="row" lang="en">free-behind</th><td>Loại trang phía sau</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">free-space management</th><td>Quản lý không gian trống</td><td><a href="#khong-gian-trong">14.5</a></td></tr>
+<tr><th scope="row" lang="en">full backup</th><td>Sao lưu đầy đủ</td><td><a href="#sao-luu-khoi-phuc">14.7.4</a></td></tr>
+<tr><th scope="row" lang="en">garbage collection</th><td>Thu gom rác</td><td><a href="#thu-muc-do-thi">13.3.5</a></td></tr>
+<tr><th scope="row" lang="en">group</th><td>nhóm</td><td><a href="#kiem-soat-quyen">13.4.2</a></td></tr>
+<tr><th scope="row" lang="en">group ID, GID</th><td>định danh nhóm</td><td><a href="#nhieu-nguoi-dung">15.4.1</a></td></tr>
+<tr><th scope="row" lang="en">grouping</th><td>gom nhóm</td><td><a href="#gom-nhom-khoi">14.5.3</a></td></tr>
+<tr><th scope="row" lang="en">hard link</th><td>liên kết cứng</td><td><a href="#thu-muc-khong-chu-trinh">13.3.4</a></td></tr>
+<tr><th scope="row" lang="en">hash table</th><td>bảng băm</td><td><a href="#bam-thu-muc">14.3.2</a></td></tr>
+<tr><th scope="row" lang="en">idempotence</th><td>tính lặp không đổi hiệu lực</td><td><a href="#nfs-protocol">15.8.3</a></td></tr>
+<tr><th scope="row" lang="en">identifier</th><td>định danh</td><td><a href="#thuoc-tinh-tep">13.1.1</a></td></tr>
+<tr><th scope="row" lang="en">immutable shared file</th><td>tệp chia sẻ bất biến</td><td><a href="#immutable-semantics">15.7.3</a></td></tr>
+<tr><th scope="row" lang="en">incremental backup</th><td>Sao lưu gia tăng</td><td><a href="#sao-luu-khoi-phuc">14.7.4</a></td></tr>
+<tr><th scope="row" lang="en">index</th><td>chỉ mục</td><td><a href="#truy-cap-chi-muc">13.2.3</a></td></tr>
+<tr><th scope="row" lang="en">index block</th><td>khối chỉ mục</td><td><a href="#cap-phat-chi-muc">14.4.3</a></td></tr>
+<tr><th scope="row" lang="en">indexed allocation</th><td>cấp phát có chỉ mục</td><td><a href="#cap-phat-chi-muc">14.4.3</a></td></tr>
+<tr><th scope="row" lang="en">inode</th><td>inode</td><td><a href="#phan-lop-tep">14.1</a></td></tr>
+<tr><th scope="row" lang="en">internal fragmentation</th><td>phân mảnh trong</td><td><a href="#cau-truc-khoi">13.1.5</a></td></tr>
+<tr><th scope="row" lang="en">journaling file system</th><td>hệ thống tệp ghi nhật ký</td><td><a href="#nhat-ky-tep">14.7.2</a></td></tr>
+<tr><th scope="row" lang="en">linear list</th><td>danh sách tuyến tính</td><td><a href="#danh-sach-thu-muc">14.3.1</a></td></tr>
+<tr><th scope="row" lang="en">link count</th><td>số liên kết</td><td><a href="#thu-muc-khong-chu-trinh">13.3.4</a></td></tr>
+<tr><th scope="row" lang="en">linked allocation</th><td>cấp phát liên kết</td><td><a href="#cap-phat-lien-ket">14.4.2</a></td></tr>
+<tr><th scope="row" lang="en">magic number</th><td>số nhận dạng đầu tệp</td><td><a href="#loai-tep">13.1.3</a></td></tr>
+<tr><th scope="row" lang="en">mandatory locking</th><td>khóa bắt buộc</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">master file directory, MFD</th><td>thư mục chủ</td><td><a href="#thu-muc-hai-muc">13.3.2</a></td></tr>
+<tr><th scope="row" lang="en">master file table, MFT</th><td>Bảng tệp chính</td><td><a href="#cau-truc-tren-o">14.2.1</a></td></tr>
+<tr><th scope="row" lang="en">memory-mapped file</th><td>tệp ánh xạ bộ nhớ</td><td><a href="#anh-xa-tep">13.5</a></td></tr>
+<tr><th scope="row" lang="en">metadata</th><td>Siêu dữ liệu</td><td><a href="#phan-lop-tep">14.1</a></td></tr>
+<tr><th scope="row" lang="en">mount point</th><td>điểm gắn</td><td><a href="#gan-he-tep">15.2</a></td></tr>
+<tr><th scope="row" lang="en">mounting</th><td>Gắn hệ thống tệp</td><td><a href="#gan-he-tep">15.2</a></td></tr>
+<tr><th scope="row" lang="en">Network File System, NFS</th><td>hệ thống tệp mạng</td><td><a href="#nfs">15.8</a></td></tr>
+<tr><th scope="row" lang="en">NFS file handle</th><td>thẻ tệp NFS</td><td><a href="#nfs-mount">15.8.2</a></td></tr>
+<tr><th scope="row" lang="en">owner</th><td>chủ sở hữu</td><td><a href="#kiem-soat-quyen">13.4.2</a></td></tr>
+<tr><th scope="row" lang="en">page cache</th><td>cache trang</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">partition</th><td>phân vùng</td><td><a href="#nhieu-he-tep">15.1</a></td></tr>
+<tr><th scope="row" lang="en">protection</th><td>Bảo vệ</td><td><a href="#bao-ve-tep">13.4</a></td></tr>
+<tr><th scope="row" lang="en">raw partition</th><td>phân vùng thô</td><td><a href="#phan-vung-va-mount">15.3</a></td></tr>
+<tr><th scope="row" lang="en">read-ahead</th><td>đọc đón trước</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">relative path name</th><td>đường dẫn tương đối</td><td><a href="#thu-muc-cay">13.3.3</a></td></tr>
+<tr><th scope="row" lang="en">remote procedure call, RPC</th><td>lời gọi thủ tục từ xa</td><td><a href="#nfs-overview">15.8.1</a></td></tr>
+<tr><th scope="row" lang="en">replication</th><td>Nhân bản qua hệ thống khác</td><td><a href="#wafl">14.8</a></td></tr>
+<tr><th scope="row" lang="en">search path</th><td>đường tìm kiếm</td><td><a href="#thu-muc-hai-muc">13.3.2</a></td></tr>
+<tr><th scope="row" lang="en">sequential access</th><td>truy cập tuần tự</td><td><a href="#tuan-tu">13.2.1</a></td></tr>
+<tr><th scope="row" lang="en">server</th><td>máy chủ</td><td><a href="#client-server">15.6.1</a></td></tr>
+<tr><th scope="row" lang="en">session semantics</th><td>ngữ nghĩa theo phiên</td><td><a href="#session-semantics">15.7.2</a></td></tr>
+<tr><th scope="row" lang="en">shared lock</th><td>khóa chia sẻ</td><td><a href="#thao-tac-tep">13.1.2</a></td></tr>
+<tr><th scope="row" lang="en">snapshot</th><td>ảnh chụp trạng thái</td><td><a href="#phuc-hoi-khac">14.7.3</a></td></tr>
+<tr><th scope="row" lang="en">space map</th><td>bản đồ không gian</td><td><a href="#space-maps">14.5.5</a></td></tr>
+<tr><th scope="row" lang="en">stateful</th><td>có trạng thái</td><td><a href="#loi-tu-xa">15.6.3</a></td></tr>
+<tr><th scope="row" lang="en">stateless</th><td>không giữ trạng thái phiên</td><td><a href="#loi-tu-xa">15.6.3</a></td></tr>
+<tr><th scope="row" lang="en">superblock</th><td>Siêu khối</td><td><a href="#cau-truc-tren-o">14.2.1</a></td></tr>
+<tr><th scope="row" lang="en">symbolic link</th><td>liên kết tượng trưng</td><td><a href="#thu-muc-khong-chu-trinh">13.3.4</a></td></tr>
+<tr><th scope="row" lang="en">synchronous write</th><td>Ghi đồng bộ</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">transaction</th><td>giao dịch</td><td><a href="#nhat-ky-tep">14.7.2</a></td></tr>
+<tr><th scope="row" lang="en">TRIM</th><td>Thông báo bỏ khối</td><td><a href="#trim-tep">14.5.6</a></td></tr>
+<tr><th scope="row" lang="en">unified buffer cache</th><td>Cache bộ đệm thống nhất</td><td><a href="#cache-va-hieu-nang">14.6.2</a></td></tr>
+<tr><th scope="row" lang="en">UNIX semantics</th><td>ngữ nghĩa UNIX</td><td><a href="#unix-semantics">15.7.1</a></td></tr>
+<tr><th scope="row" lang="en">unmount</th><td>unmount</td><td><a href="#gan-he-tep">15.2</a></td></tr>
+<tr><th scope="row" lang="en">user file directory, UFD</th><td>thư mục tệp người dùng</td><td><a href="#thu-muc-hai-muc">13.3.2</a></td></tr>
+<tr><th scope="row" lang="en">user ID, UID</th><td>định danh người dùng</td><td><a href="#nhieu-nguoi-dung">15.4.1</a></td></tr>
+<tr><th scope="row" lang="en">virtual file system, VFS</th><td>Lớp hệ thống tệp ảo</td><td><a href="#vfs">15.5</a></td></tr>
+<tr><th scope="row" lang="en">vnode</th><td>nút tệp ảo</td><td><a href="#vfs">15.5</a></td></tr>
+<tr><th scope="row" lang="en">volume</th><td>volume</td><td><a href="#nhieu-he-tep">15.1</a></td></tr>
+<tr><th scope="row" lang="en">volume control block</th><td>khối điều khiển volume</td><td><a href="#cau-truc-tren-o">14.2.1</a></td></tr>
+<tr><th scope="row" lang="en">write-anywhere file layout, WAFL</th><td>bố trí tệp ghi ở nơi bất kỳ</td><td><a href="#wafl">14.8</a></td></tr>
+</tbody></table></div></div></details>
+
+        <h3 id="giao-trinh">Textbook Reference <span class="vi">Giáo trình tham chiếu</span></h3>
+        <p class="src">Biên soạn theo Abraham Silberschatz, Peter Baer Galvin và Greg Gagne, <cite>Operating System Concepts</cite>, 10th Edition, Wiley, 2018. Nội dung chính: Chapter 13 <span lang="en">File-System Interface</span>, tr. 529–560; Chapter 14 <span lang="en">File-System Implementation</span>, tr. 563–593; Chapter 15 <span lang="en">File-System Internals</span>, tr. 597–616. Đây là số trang in trong sách, không phải số trang của trình xem PDF.</p>
+        <div class="tbl-wrap"><table class="tbl"><caption>Các mốc số liệu đối chiếu trực tiếp; đơn vị lũy thừa hai viết rõ bằng KiB, MiB, GiB trong bài.</caption><thead><tr><th scope="col">Nội dung</th><th scope="col">Mục và trang in</th></tr></thead><tbody>
+          <tr><td>1.949 byte, khối 512 byte, thừa 99 byte; bản ghi UPC 16 byte</td><td>§13.1.5, tr. 539; §13.2.3, tr. 541</td></tr>
+          <tr><td>Chuỗi 9 → 16 → 1 → 10 → 25; 4 byte con trỏ trong khối 512 byte</td><td>§14.4.2, tr. 573–574</td></tr>
+          <tr><td>Khối 4.096 byte, 1.024 con trỏ; inode 12 trực tiếp + ba mức gián tiếp</td><td>§14.4.3, tr. 575–577</td></tr>
+          <tr><td>Bitmap 1 TiB, khối 4 KiB → 32 MiB; space map và TRIM</td><td>§14.5, tr. 579–582</td></tr>
+          <tr><td>Nhật ký giao dịch; snapshot, clone, replication và khung APFS</td><td>§14.7–14.8, tr. 586–592</td></tr>
+          <tr><td>Ba ngữ nghĩa chia sẻ; NFSv3, cache và tra đường dẫn</td><td>§15.7–15.8, tr. 608–615</td></tr>
+        </tbody></table></div>
+        <p class="src">Tình huống của An và Bình, hình SVG, bảy mô phỏng và 17 bài tập được soạn riêng. Các tình huống giả định đều ghi rõ trong bài hoặc mô phỏng. Ghi chú đối chiếu ngoài giáo trình được đánh dấu và dẫn tới tài liệu API Java SE 8 hoặc RFC 1813 ngay tại chỗ; không dùng các ví dụ triển khai năm 2018 làm khẳng định về cấu hình hiện hành. PDF tham chiếu chỉ dùng cục bộ và không được đưa lên website.</p>
+        <nav class="pager" aria-label="Điều hướng khóa học">
+          <a href="buoi-5.html"><small>← Buổi trước</small>Mass-Storage Structure &amp; I/O Systems</a>
+          <a class="next" href="index.html"><small>Lộ trình Buổi 7 →</small>Security &amp; Protection · xem tại trang chủ</a>
+        </nav>
+      </section>
+    </article></main>
+  </div>
+</body>
+</html>
