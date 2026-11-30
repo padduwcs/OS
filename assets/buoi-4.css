@@ -80,6 +80,39 @@
 .memory-lab .sim-path { padding: 0; }
 .memory-lab .sim-path li { font: .78rem/1.4 var(--sans); }
 
+.mem-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin: 0; font: .78rem/1.5 var(--sans); }
+.mem-facts > div { padding: .5rem .6rem; border: 1px solid var(--line-2); border-radius: 6px; min-width: 0; }
+.mem-facts dt { color: var(--muted); font-size: .72rem; }
+.mem-facts dd { margin: .15rem 0 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.mem-slabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.mem-slab { padding: .7rem; border: 1px solid var(--line-2); border-radius: 7px; min-width: 0; }
+.mem-slab-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding: 0; margin: .7rem 0 0; list-style: none; }
+.mem-slab-slots li { display: grid; gap: .15rem; text-align: center; min-width: 0; margin: 0; padding: .45rem .1rem; border: 1px solid var(--line-2); border-radius: 5px; font: .76rem/1.4 var(--sans); }
+.mem-slab-slots :is(small,span) { font-size: .66rem; }
+.mem-slab-slots .live { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+.mem-slab-slots .empty { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
+.mem-slab-slots .current { outline: 2px solid var(--ink); outline-offset: 1px; }
+.mem-matrix { display: grid; gap: .3rem; max-width: 27rem; width: 100%; margin: 0 auto; }
+.mem-matrix-row { display: grid; grid-template-columns: 2rem repeat(4, minmax(0, 1fr)); gap: .3rem; align-items: center; }
+.mem-matrix-row > b { color: var(--muted); font: .75rem var(--mono); }
+.mem-matrix-row > div { display: grid; gap: .1rem; padding: .3rem; border: 1px solid var(--line-2); border-radius: 5px; text-align: center; }
+.mem-matrix-row small { color: var(--muted); font: .66rem var(--mono); }
+.mem-matrix-row span { font: 600 1rem var(--mono); }
+.mem-matrix-row .visited { background: var(--ok-soft); color: var(--ok); }
+.mem-matrix-row .current { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); outline: 1px solid var(--accent); }
+.mem-pin-diagram { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; }
+.mem-pin-diagram text { fill: var(--ink); font: 14px var(--sans); }
+.mem-pin-diagram .annotation { fill: var(--ink-2); font-size: 12px; }
+.mem-pin-corrupt { fill: var(--min-soft); stroke: var(--min); stroke-width: 1.5; }
+.mem-svg-byte { fill: var(--ok); }
+figure.fig:has(> .teaching-svg.wide) { overflow-x: auto; overscroll-behavior-x: contain; }
+figure.fig > .teaching-svg.wide { min-width: 660px; max-height: none; }
+@media screen and (max-width: 640px) {
+  .mem-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mem-slabs { grid-template-columns: minmax(0, 1fr); }
+  figure.fig:has(> .teaching-svg.wide)::before { content: "Vuốt ngang để xem toàn bộ hình →"; display: block; position: sticky; left: 0; margin-bottom: .6rem; color: var(--muted); font: .72rem/1.4 var(--sans); }
+}
+
 .mem-group-title, .mem-panel-heading h5 {
   margin: 0;
   color: var(--ink-2);

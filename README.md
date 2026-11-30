@@ -16,6 +16,8 @@ Bài giảng Hệ điều hành bằng tiếng Việt cho người mới bắt �
 
 Mỗi buổi đi từ một tình huống cụ thể, đặt vấn đề trước khi đưa ra cơ chế, và giữ tên chương, tên mục cùng thuật ngữ gốc của giáo trình kèm chú thích tiếng Việt. Trang có hình minh họa, mô phỏng từng bước với câu hỏi “Đoán trước”, bài tập tự kiểm tra có lời giải và bảng thuật ngữ Anh–Việt.
 
+Buổi 4 có 8 mô phỏng, 16 bài tập có lời giải và 99 thuật ngữ. Phần bảng trang lần theo cùng một ánh xạ qua ba cấu trúc; phần slab phân biệt trả ô với trả trang, còn ma trận và ghim trang cho thấy thứ tự truy cập cùng I/O ảnh hưởng bộ nhớ thế nào. [Bảng đối chiếu và kết quả kiểm tra Buổi 4](docs/buoi-4-audit.txt) ghi 70 mục/tiểu mục của Chapter 9–10 cùng giả định của các ví dụ.
+
 Buổi 5 có 6 mô phỏng, 21 bài tập có lời giải và 130 thuật ngữ. Phần RAID lần theo từng lượt đọc/ghi để cập nhật parity; phần I/O phân biệt trạng thái luồng, yêu cầu đang giữ và số byte thực nhận. [Bảng đối chiếu và kết quả kiểm tra Buổi 5](docs/buoi-5-audit.txt) ghi 64 mục/tiểu mục của Chapter 11–12 cùng phạm vi các ví dụ.
 
 Buổi 6 có 8 mô phỏng, 17 bài tập có lời giải và 102 thuật ngữ. Phần cấp phát đi từ liên tục tới liên kết, FAT và chỉ mục; phần quản lý chỗ trống có ví dụ cùng mô phỏng chuyển nhóm trong grouping. [Bảng đối chiếu giáo trình và kết quả kiểm tra](docs/buoi-6-audit.txt) ghi chi tiết 74 mục/tiểu mục của Chapter 13–15 cùng các giả định của mô phỏng.
