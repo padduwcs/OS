@@ -47,6 +47,39 @@ Hai ghi chú ngoài phần trình bày của sách có nguồn gốc trực ti�
   mọi WRITE đồng bộ là giới hạn/bảo đảm chung của NFSv3.
   https://www.rfc-editor.org/rfc/rfc1813
 
+SOÁT LẠI CÁCH GIẢNG THEO CÁC BUỔI MẪU
+Đối chiếu trực tiếp với cách dẫn và giải thích ở Buổi 1 (§1.2, §2.3),
+Buổi 3 (§6.3, §6.5) và Buổi 4 (§9.3, §10.2), thay vì chỉ kiểm đếm tiêu đề.
+Bản đầu đã có đủ mục nhưng còn nén cơ chế thành một đoạn định nghĩa ở
+một số chỗ; lượt chỉnh này triển khai lại các bước suy luận cho người mới.
+
+- Giải thích inode và định danh ngay trước lúc dùng trong các hình liên kết.
+- Đi từ việc phải tìm tên lặp lại tới open, descriptor, vị trí đọc và close;
+  dùng ví dụ hai người cùng tăng một giá trị để giải thích vì sao cần khóa.
+- Phân biệt đoạn đọc 100 byte với bản ghi hoặc dòng văn bản cố định.
+- Thêm ví dụ tìm khóa 245 qua các mốc chỉ mục 100, 200, 300.
+- Vẽ đường dẫn tuyệt đối/tương đối trên cây và giải thích từng lần tra tên.
+- Đưa cách đọc rwx và tính quyền 640 vào phần chính, cùng bảng quyền cụ thể.
+- Đi từ base + 5.000 tới lỗi trang, khung dùng chung và copy-on-write;
+  tách khả năng nhìn thấy sửa đổi khỏi độ bền trên thiết bị.
+- Tách cấu trúc bền vững và trạng thái trên RAM; giải thích vì sao cần hai mức
+  bảng mở, còn tên riêng của UFS/NTFS được chuyển vào khung Đọc thêm.
+- Bổ sung cách tính địa chỉ qua hai extent và ví dụ băm có va chạm.
+- Vẽ cách tra khối logic 1.500: nhóm 1, mục 476, hai bảng rồi dữ liệu.
+- Giảng bitmap từ cấp/trả một bit trước phép tính 32 MiB; dùng sự kiện cụ thể
+  để giải thích cách phát lại space map và trạng thái các dải trống.
+- Giải thích ba cập nhật tạo tệp, vì sao ghi lần lượt vẫn có trạng thái dở,
+  rồi mới dẫn tới nhật ký, commit, vị trí chính và phát lại.
+- Giải thích VFS qua hai descriptor, bảng phép toán và hai nhánh đọc;
+  bổ sung vai trò cụ thể của NIS, NIS+, LDAP, Active Directory, Kerberos.
+- Dùng giá trị 10 -> 20 qua cache An, máy chủ và cache Bình để giải thích
+  tính nhất quán NFS; gọi việc revalidate cache là kiểm tra lại hiệu lực,
+  tránh lẫn với xác thực danh tính người dùng.
+- Mô phỏng cấp phát chỉ hiện địa chỉ khi bước xử lý đã tìm ra; phân biệt
+  đã biết địa chỉ đích với đã đọc được dữ liệu đích, xếp ô thiết bị theo số khối.
+- Mô phỏng mở tệp phân biệt chưa mở/đã đóng; thêm thang byte cho vị trí đọc
+  và căn đường nối theo đúng tâm từng bảng ở cả hai bề rộng.
+
 KIỂM TRA KỸ THUẬT
 Chrome 158.0.8127.89 qua Playwright, executable theo yêu cầu.
 92 lượt = 23 cấu hình mô phỏng x 2 bề rộng x 2 giao diện.
@@ -59,9 +92,12 @@ Hình rộng cuộn trong khung; có chỉ dẫn vuốt ngang trên điện tho�
 HTML cân bằng; không ID trùng; không liên kết cục bộ hỏng ở Buổi 6,
 Buổi 5 và index; mọi h3 Buổi 6 có trong mục lục.
 Đã kiểm tra menu di động, nút giao diện và mở/khôi phục details khi in.
-66 ảnh kiểm tra cuối được lưu cục bộ; đã xem sáng/tối, desktop/mobile,
-và phần bên phải của hình rộng. Đã sửa hai chỗ đường vẽ chạm nhãn.
-5 hình SVG, 7 mô phỏng, 17 bài tập có lời giải, 102 thuật ngữ sắp theo English.
+Bộ ảnh cập nhật có 84 ảnh cho 8 hình và 7 mô phỏng ở sáng/tối, desktop/mobile,
+kèm phần bên phải của hình rộng; thêm 12 ảnh cho các đoạn giảng và trạng thái
+trung gian được sửa. Đã xem lại các hình mới, bảng, đường nối và màu metadata.
+Kiểm tra riêng: địa chỉ chưa biết -> tìm ra; biết địa chỉ -> đọc dữ liệu;
+chưa mở -> đã đóng; đường nối ở đúng tâm bảng trên 1280px/390px.
+8 hình SVG, 7 mô phỏng, 17 bài tập có lời giải, 102 thuật ngữ sắp theo English.
 Không có đoạn p nào vượt 160 từ (đếm theo khoảng trắng).
 
 PHẠM VI VÀ NHỮNG CHỖ NÊN XEM KỸ

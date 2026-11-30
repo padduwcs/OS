@@ -8,15 +8,15 @@
 
   function openTrace(scenario) {
     const frames = [];
-    const s = { phase: 'start', an: null, binh: null, metadata: false, cache: false, reads: 0, last: 'Chưa có yêu cầu' };
+    const s = { phase: 'start', an: null, binh: null, opened: [], metadata: false, cache: false, reads: 0, last: 'Chưa có yêu cầu' };
     const add = (title, note) => record(frames, s, title, note);
     add('Chưa mở báo cáo', 'Hai bảng tiến trình rỗng. Tên trên thư mục vẫn tồn tại dù không ai mở tệp.');
     s.phase = 'lookup'; s.metadata = true; s.last = 'Tên → inode 42';
     add('Phân giải tên và xét quyền', 'Kernel tìm inode 42 qua đường dẫn, kiểm tra quyền đọc và chuẩn bị metadata dùng chung trên RAM.');
-    s.phase = 'open'; s.an = 0; s.last = 'An: open → fd 3';
+    s.phase = 'open'; s.an = 0; s.opened.push('An'); s.last = 'An: open → fd 3';
     add('An nhận descriptor 3', 'Bảng của An giữ một lần mở ở vị trí 0. Đối tượng dùng chung không có một độ lệch tập thể cho mọi lần mở.');
     if (scenario === 0) {
-      s.binh = 0; s.last = 'Bình: open độc lập → fd 3';
+      s.binh = 0; s.opened.push('Bình'); s.last = 'Bình: open độc lập → fd 3';
       add('Bình mở cùng tệp', 'Số 3 ở bảng của Bình là thẻ riêng. Trong tình huống này cả hai cùng trỏ inode 42 nhưng có hai vị trí độc lập.');
     }
     s.phase = 'read'; s.cache = true; s.reads = 1; s.an = 100; s.last = 'An: read 100 byte';
@@ -39,15 +39,15 @@
 
   function openView(f) {
     const count = Number(f.an !== null) + Number(f.binh !== null);
-    const pointer = (who, offset) => `<div class="b6-pointer"><b>${who}</b><span>${offset === null ? 'chưa/đã đóng' : `fd 3 · vị trí ${offset}`}</span><div class="b6-offset" aria-label="Vị trí trong 200 byte đầu"><i style="--offset:${offset === null ? 0 : offset / 2}%"></i></div></div>`;
+    const pointer = (who, offset) => `<div class="b6-pointer"><b>${who}</b><span>${offset === null ? f.opened.includes(who) ? 'đã đóng thẻ' : 'chưa mở' : `fd 3 · vị trí ${offset}`}</span><div class="b6-offset" aria-label="Vị trí trong 200 byte đầu"><i style="--offset:${offset === null ? 0 : offset / 2}%"></i></div><small class="b6-offset-scale"><span>0</span><span>200 byte</span></small></div>`;
     return `<div class="b6-open">
       <div class="b6-pointers">${pointer('An', f.an)}${pointer('Bình', f.binh)}</div>
-      <svg class="b6-open-arrows" viewBox="0 0 300 60" role="img" aria-label="Các lần mở độc lập cùng tham chiếu inode 42">
-        <path class="${f.an !== null ? 'ln-acc' : 'ln-dash'}" d="M65 0V20L150 50"/>
-        <path class="${f.binh !== null ? 'ln-ok' : 'ln-dash'}" d="M235 0V20L150 50"/>
-        <circle class="${count ? 'f-acc' : 'f-muted'}" cx="150" cy="50" r="5"/>
+      <svg class="b6-open-arrows" viewBox="0 0 400 60" preserveAspectRatio="none" role="img" aria-label="Các lần mở độc lập cùng tham chiếu inode 42">
+        <path class="${f.an !== null ? 'ln-acc' : 'ln-dash'}" d="M100 0V20L200 50"/>
+        <path class="${f.binh !== null ? 'ln-ok' : 'ln-dash'}" d="M300 0V20L200 50"/>
+        <path class="${count ? 'ln-acc' : 'ln-dash'}" d="M200 50V60"/>
       </svg>
-      <div class="b6-inode"><b>Metadata dùng chung · inode 42</b><span>${f.metadata ? 'Đã được tìm trên RAM' : 'Chưa được nạp trong ví dụ'}</span><small>10.000 byte · khối logic 0 → thiết bị 80 · ${count} lần mở</small></div>
+      <div class="b6-inode"><b>Metadata dùng chung · inode 42</b><span>${!f.metadata ? 'Chưa được nạp trong ví dụ' : f.phase === 'close' && !count ? 'Không còn lần mở; bản metadata có thể được cache' : 'Đã được tìm trên RAM'}</span><small>10.000 byte · khối logic 0 → thiết bị 80 · ${count} lần mở</small></div>
       <div class="b6-cache ${f.cache ? 'b6-cached' : ''}"><b>Cache dữ liệu · khối 80</b><span>${f.cache ? 'byte 0–4.095 đã ở RAM' : 'chưa có dữ liệu'}</span></div>
     </div>${stats([['Thao tác vừa thực hiện', f.last], ['Nạp khối dữ liệu từ ổ', f.reads], ['Phạm vi đếm', 'Không đếm I/O metadata']])}`;
   }
@@ -56,17 +56,19 @@
   function allocationTrace(method, targetIndex) {
     const target = [1, 3][targetIndex];
     const physical = method === 0 ? [8, 9, 10, 11, 12] : [9, 16, 1, 10, 25];
-    const s = { method, target, physical, touched: [], active: [], chain: [], indexRead: false, reads: 0, address: null, done: false };
+    const s = { method, target, physical, known: method === 3 ? [] : [physical[0]], touched: [], active: [], chain: [], indexRead: false, reads: 0, address: null, done: false };
     const frames = [];
     const add = (title, note) => record(frames, s, title, note);
     add(`Yêu cầu khối logic ${target}`, 'Mô tả tệp đã ở RAM, dữ liệu chưa cache. Đếm từng lần đọc khối trên thiết bị; số khối logic bắt đầu từ 0.');
     if (method === 0) {
-      s.address = physical[0] + target; s.chain = [physical[0], s.address];
+      s.address = physical[0] + target; s.chain = [physical[0], s.address]; s.known = physical.slice();
       add('Tính trực tiếp địa chỉ', `Khối đầu 8, nên khối logic ${target} ở 8 + ${target} = ${s.address}. Không cần đọc khối dữ liệu đứng trước.`);
     } else if (method === 1) {
       for (let i = 0; i <= target; i += 1) {
         const id = physical[i];
         s.active = [id]; s.touched.push(id); s.chain.push(id); s.reads += 1;
+        if (i < physical.length - 1) s.known.push(physical[i + 1]);
+        if (i + 1 === target) s.address = physical[i + 1];
         if (i === target) { s.address = id; s.done = true; }
         add(`Đọc khối ${id} · logic ${i}`, i === target ? `Đã tới dữ liệu đích. Tổng ${s.reads} lần đọc vì phải đi qua mọi con trỏ trước đó.` : `Dữ liệu khối này không phải đích nhưng cần đọc con trỏ tiếp theo tới ${physical[i + 1]}.`);
       }
@@ -74,11 +76,13 @@
     } else if (method === 2) {
       for (let i = 0; i <= target; i += 1) {
         s.chain.push(physical[i]);
+        if (i < target) s.known.push(physical[i + 1]);
+        if (i + 1 === target) s.address = physical[i + 1];
         if (i === target) s.address = physical[i];
         add(i === target ? 'FAT đã xác định khối đích' : `Tra FAT ở mục ${physical[i]}`, i === target ? `Khối logic ${target} ở ${s.address}. Mọi lần lần chuỗi vừa rồi diễn ra trên bảng FAT đã ở RAM.` : `FAT[${physical[i]}] = ${physical[i + 1]}. Chưa đọc khối nội dung nào từ thiết bị.`);
       }
     } else {
-      s.reads = 1; s.indexRead = true;
+      s.reads = 1; s.indexRead = true; s.known = physical.slice();
       add('Đọc khối chỉ mục 19', 'Bảng chưa có trong cache, nên lần đọc metadata này cũng tính một I/O thiết bị.');
       s.address = physical[target]; s.chain = [19, s.address];
       add(`Tra mục ${target} trong bảng`, `Mục ${target} chứa ${s.address}. Không cần lần qua các khối nội dung logic 0 đến ${target - 1}.`);
@@ -89,10 +93,12 @@
   }
 
   function allocationView(f) {
-    const entries = f.physical.map((id, i) => `<li class="${i === f.target ? 'b6-target' : ''}"><small>logic ${i}</small><b>${id}</b></li>`).join('');
+    const route = f.chain.slice();
+    if ([1, 2].includes(f.method) && route.length < f.known.length && route.length && !f.done) route.push(f.physical[route.length]);
+    const entries = f.physical.map((id, i) => `<li class="${i === f.target ? 'b6-target' : ''}"><small>logic ${i}</small><b>${f.known.includes(id) ? id : '?'}</b></li>`).join('');
     const fat = f.method === 2 ? table('Các mục FAT đã cache; tra trong RAM không tính đọc thiết bị.', ['Mục FAT', 'Khối tiếp'], f.physical.map((id, i) => [`FAT[${id}]`, i === f.physical.length - 1 ? 'EOF' : f.physical[i + 1]])) : '';
     const index = f.method === 3 ? `<div class="b6-index-block ${f.indexRead ? 'b6-read' : ''}"><b>Khối chỉ mục 19 · ${f.indexRead ? 'đã đọc' : 'chưa đọc'}</b><ol class="b6-addresses">${entries}</ol></div>` : `<ol class="b6-addresses" aria-label="Ánh xạ đã biết hoặc cần lần theo">${entries}</ol>`;
-    return `<div class="b6-board"><p class="b6-key">${methods[f.method]} · đích logic ${f.target} · ô viền đậm là đích; “đã đọc” đánh dấu I/O.</p>${index}${strip(f.physical, f.active, f.touched)}<p class="b6-trail">Đường đã xác định: <b>${f.chain.length ? f.chain.join(' → ') : 'chưa có'}</b></p>${fat}</div>${stats([['Đọc thiết bị', f.reads], ['Địa chỉ đích', f.address ?? 'chưa biết'], ['Trạng thái', f.done ? 'Đã có dữ liệu đích' : 'Đang tìm']])}`;
+    return `<div class="b6-board"><p class="b6-key">${methods[f.method]} · đích logic ${f.target}. Dấu ? là địa chỉ chưa xác định được ở bước này; ô viền đậm là đích.</p>${index}<p class="b6-key">Các khối nội dung trên thiết bị, xếp theo số khối; nhãn “đã đọc” mới tính I/O:</p>${strip(f.physical.slice().sort((a, b) => a - b), f.active, f.touched)}<p class="b6-trail">Đường đang theo: <b>${route.length ? route.join(' → ') : f.method === 3 ? 'khối chỉ mục 19' : `khối đầu ${f.physical[0]}`}</b></p>${fat}</div>${stats([['Đọc thiết bị', f.reads], ['Địa chỉ đích', f.address ?? 'chưa biết'], ['Trạng thái', f.done ? 'Đã có dữ liệu đích' : f.address !== null ? 'Đã biết địa chỉ; chưa đọc dữ liệu đích' : 'Đang tìm']])}`;
   }
 
   function freeTrace(scenario) {
@@ -214,17 +220,17 @@
     add('Bình mở tệp', 'Phiên Bình bắt đầu khi giá trị là 10.');
     s.an = scenario === 2 ? 'không được sửa tên cũ' : 'mở và ghi 20';
     if (scenario === 0) { s.shared = 20; s.bValue = 20; }
-    add(scenario === 2 ? 'An thử ghi cùng tên: bị từ chối' : 'An ghi 20', scenario === 0 ? 'Hình ảnh chung được cập nhật ngay; các bên đang mở có thể quan sát 20.' : scenario === 1 ? '20 nằm trong hình ảnh phiên An; phiên Bình vẫn có hình ảnh 10.' : 'Muốn công bố 20 phải tạo tên/phiên bản khác. Tên đang xét vẫn là 10.');
+    add(scenario === 2 ? 'An thử ghi cùng tên: bị từ chối' : 'An ghi 20', scenario === 0 ? 'Hình ảnh chung được cập nhật ngay; các bên đang mở có thể quan sát 20.' : scenario === 1 ? '20 nằm trong bản nội dung phiên An; phiên Bình vẫn có bản nội dung 10.' : 'Muốn công bố 20 phải tạo tên/phiên bản khác. Tên đang xét vẫn là 10.');
     s.observations.push(s.bValue);
     add('Bình đọc trước khi An đóng', `Bình thấy ${s.bValue}. Đây là quan sát thứ nhất trên trục thời gian.`);
     s.an = 'đã đóng';
     if (scenario === 1) s.shared = 20;
-    add('An đóng', scenario === 1 ? 'Các phiên bắt đầu sau mốc này có thể thấy 20. Phiên Bình đã mở không tự đổi hình ảnh.' : scenario === 2 ? 'Không có sửa đổi hợp lệ trên tên cũ để công bố.' : 'Giá trị 20 đã có thể thấy từ sau lần ghi, không cần đợi close.');
+    add('An đóng', scenario === 1 ? 'Các phiên bắt đầu sau mốc này có thể thấy 20. Phiên Bình đã mở không tự đổi bản nội dung.' : scenario === 2 ? 'Không có sửa đổi hợp lệ trên tên cũ để công bố.' : 'Giá trị 20 đã có thể thấy từ sau lần ghi, không cần đợi close.');
     s.observations.push(s.bValue);
     add('Bình đọc trong phiên cũ', `Bình vẫn thấy ${s.bValue} theo ngữ nghĩa đang chọn.`);
     s.binh = 'đóng rồi mở lại'; s.bValue = s.shared;
     s.observations.push(s.bValue);
-    add('Bình mở lại cùng tên rồi đọc', scenario === 1 ? 'Phiên mới bắt đầu sau khi An đóng nên nhận 20.' : scenario === 2 ? 'Cùng tên bất biến vẫn cho 10. Phiên bản mới 20 phải có tên khác và không được đọc trong chuỗi này.' : 'Vẫn nhận hình ảnh chung 20.');
+    add('Bình mở lại cùng tên rồi đọc', scenario === 1 ? 'Phiên mới bắt đầu sau khi An đóng nên nhận 20.' : scenario === 2 ? 'Cùng tên bất biến vẫn cho 10. Phiên bản mới 20 phải có tên khác và không được đọc trong chuỗi này.' : 'Vẫn nhận bản nội dung chung 20.');
     return frames;
   }
 
