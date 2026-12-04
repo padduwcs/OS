@@ -137,7 +137,11 @@ B. Rà cách giảng sau lượt A
   hay chạy JS để theo mạch chính.
 - Thêm định nghĩa decryption/block cipher/stream cipher/brute force/
   limited copy/transfer đúng mẫu dfn + span.en; glossary cuối cùng có
-  119 khái niệm, gộp tên đồng nghĩa và viết tắt, xếp theo tiếng Anh.
+  133 khái niệm, gộp tên đồng nghĩa và viết tắt, xếp theo tiếng Anh.
+  Lượt chốt cũng chuẩn hóa theft of service, use-after-free, double-free,
+  integer overflow, secure by default, sniffing/spoofing, dictionary
+  attack, penetration test, VPN, premaster/master secret, copy right,
+  privilege; mỗi hàng mới dẫn đúng mục đã có phần giải thích.
 - Hai nghĩa MAC được giữ thành hai khái niệm khác nhau. Glossary dẫn
   đúng nơi giảng. 16 bài tập có lời giải theo bước, có câu đổi giả định.
 - Có 122 đoạn trực tiếp dưới section (trừ nguồn): 120 đoạn 70–130 từ,
@@ -182,7 +186,7 @@ KIỂM THỬ CỤC BỘ THỰC TẾ
   kiểm riêng trạng thái và quyền, không chỉ tìm chuỗi cuối trên giao diện.
 - HTML parser kiểm cân bằng ba trang mới/sửa: PASS. Quét cả 8 trang HTML
   trong repo: không ID trùng, không anchor nội bộ hoặc tài nguyên cục bộ
-  hỏng. 63 heading khớp số/tên/thứ tự PDF; 16 quiz, 119 glossary row,
+  hỏng. 63 heading khớp số/tên/thứ tự PDF; 16 quiz, 133 glossary row,
   8 predict ngay trước 8 lab; không còn placeholder: PASS.
 - Chrome 1280 sáng/tối, 390 sáng/tối: MỖI cấu hình27 tổ hợp,133 trạng
   thái sau bước đầu (160 gồm trạng thái bắt đầu); tổng108 tổ hợp giao
@@ -220,4 +224,31 @@ KIỂM THỬ CỤC BỘ THỰC TẾ
   ảnh và PDF in thử đều ở thư mục tạm ngoài repo, không stage/commit.
 
 XÁC MINH SAU PUSH
-Sẽ bổ sung kết quả triển khai và chạy trang công khai sau commit nội dung.
+- Commit nội dung: a8b0c5a4e7dfa279dc28e3dfb9c2a0dddd5b890f.
+- Push origin/main thành công; GitHub Pages lấy source main:/.
+- Pages build and deployment thành công cho đúng commit:
+  https://github.com/padduwcs/OS/actions/runs/47307198834
+  API /pages/builds/latest trả built, commit khớp, error=null.
+- Trang: https://padduwcs.github.io/OS/buoi-7.html
+- Đã GET cả7 tệp liên quan qua URL công khai thông thường, HTTP200;
+  chuẩn hóa CRLF/LF rồi so nội dung với git show của commit: tất cả
+  khớp, không chỉ kiểm tiêu đề trang. SHA256 các tài nguyên mô phỏng:
+  assets/buoi-7.js:
+  3e0ed1d066b7dc98c2306cd082fb6954f3538059ea6bda0fce688e681b3fb86a
+  assets/buoi-7.css:
+  ebc4edc1ccefdfea7b5a2fe00c2686dc8e4921da354102b09405d8305a730929
+- Chạy lại cùng bộ Playwright trên URL công khai:1280 sáng/tối và390
+  sáng/tối, mỗi cấu hình27 tổ hợp/133 bước sau trạng thái đầu, tổng108
+  tổ hợp;2659 assertions PASS. Đi tay, lùi/reset, phát tới cuối,
+  pause/resume, phát lại, đổi lựa chọn khi đang phát và phát lab khác
+  đều PASS. Không lỗi console/JavaScript hoặc tài nguyên cùng site>=400.
+- Công khai cũng qua kiểm tra menu390, Escape/chọn mục, theme, in và
+  hoàn nguyên details/theme, mở tất cả details không tràn ngang,
+  no-JS390 và điều hướng trang chủ/Buổi6. Có96 ảnh kiểm tra công khai
+  riêng trong thư mục tạm, không đưa vào Git.
+- Lượt chốt sau đó chỉ bổ sung đánh dấu dfn/span.en và hàng glossary
+  cho các thuật ngữ đã được giảng; không đổi dữ liệu/thuật toán JS/CSS.
+  Kiểm lại cấu trúc133 thuật ngữ,63 mục,16 câu,8 lab, toàn bộ liên kết,
+  cân bằng HTML,99 ID sau mount; in27 trang và nhan đề tham chiếu không
+  bị tách: PASS. Commit bổ sung ghi kết quả thực tế này, không đưa PDF,
+  ảnh hay dữ liệu trích vào repo.

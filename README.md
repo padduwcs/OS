@@ -22,7 +22,7 @@ Buổi 5 có 6 mô phỏng, 21 bài tập có lời giải và 130 thuật ngữ
 
 Buổi 6 có 8 mô phỏng, 17 bài tập có lời giải và 102 thuật ngữ. Phần cấp phát đi từ liên tục tới liên kết, FAT và chỉ mục; phần quản lý chỗ trống có ví dụ cùng mô phỏng chuyển nhóm trong grouping. [Bảng đối chiếu giáo trình và kết quả kiểm tra](docs/buoi-6-audit.txt) ghi chi tiết 74 mục/tiểu mục của Chapter 13–15 cùng các giả định của mô phỏng.
 
-Buổi 7 có 8 mô phỏng, 16 bài tập có lời giải và 119 thuật ngữ. Bài giảng đi từ cổng nộp bài tới mật mã, xác thực và kiểm soát quyền; phân biệt bản ghi cảnh báo với số vụ xâm nhập, ACL khi cấp quyền với thẻ đã cấp, và quyền đọc với quyền truyền quyền. [Bảng đối chiếu giáo trình và kết quả kiểm tra Buổi 7](docs/buoi-7-audit.txt) ghi 63 mục/tiểu mục Chapter 16–17, bao gồm bốn mục nhỏ không có trong bookmark.
+Buổi 7 có 8 mô phỏng, 16 bài tập có lời giải và 133 thuật ngữ. Bài giảng đi từ cổng nộp bài tới mật mã, xác thực và kiểm soát quyền; phân biệt bản ghi cảnh báo với số vụ xâm nhập, ACL khi cấp quyền với thẻ đã cấp, và quyền đọc với quyền truyền quyền. [Bảng đối chiếu giáo trình và kết quả kiểm tra Buổi 7](docs/buoi-7-audit.txt) ghi 63 mục/tiểu mục Chapter 16–17, bao gồm bốn mục nhỏ không có trong bookmark.
 
 Trang dùng HTML, CSS và JavaScript thuần. Để xem bản cục bộ, mở `index.html` trong trình duyệt. GitHub Pages phục vụ các tệp ở thư mục gốc nhánh `main`. Giao diện dựa trên [CSAI](https://github.com/padduwcs/CSAI).
 
