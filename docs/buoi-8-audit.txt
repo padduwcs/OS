@@ -1,0 +1,236 @@
+BUỔI 8 · VIRTUAL MACHINES, NETWORKS & DISTRIBUTED SYSTEMS
+Ngày biên soạn: 05-12-2026 (Asia/Bangkok)
+
+Nguồn chính: Operating System Concepts, 10th Edition, Silberschatz,
+Galvin, Gagne, Wiley, 2018. PDF chỉ đọc cục bộ, *.pdf đã bị Git bỏ qua.
+PyMuPDF 1.28.2: get_toc(), get_text(), kiểm tra thêm tiêu đề trong trang.
+Chapter 18: trang in 701–730 (nội dung), PDF 838–867; thư mục tới tr. 732.
+Chapter 19: trang in 733–769 (nội dung), PDF 871–907; thư mục tới tr. 771.
+Không dùng chung độ lệch: Chapter 18 trừ 137, Chapter 19 trừ 138.
+
+BẢNG ĐỐI CHIẾU LẬP TRƯỚC TRIỂN KHAI
+Mục | Trang in | Khái niệm, ví dụ và quan hệ cần giảng
+18.1 Overview | 701–703 | host, guest, VM, VMM/hypervisor; ứng dụng trong guest và lớp điều phối; các dạng được giải thích ở 18.5.
+18.2 History | 703–704 | IBM VM/370, 1972; 3 ổ/7 VM, minidisk; fidelity, performance, safety; x86 cuối 1990.
+18.3 Benefits and Features | 704–707 | isolation và chia sẻ có kiểm soát; suspend, clone, snapshot, template; thử kernel; consolidation; cloud, desktop từ xa; chi phí quản trị và điểm lỗi host.
+18.4 Building Blocks | 707 | VCPU là trạng thái, CPU vật lý chạy lệnh; tách chế độ khách/thật.
+18.4.1 Trap-and-Emulate | 707–708 | lệnh thường chạy trực tiếp; privileged trap, VMM mô phỏng rồi trả guest; chi phí chuyển.
+18.4.2 Binary Translation | 708–710 | popf không trap nhưng khác hành vi; đọc mã kernel khách, thay lệnh nhạy cảm, cache bản dịch; 950000×3 µs=2,85 s, sách làm tròn 3 s/5%.
+18.4.3 Hardware Assistance | 710–713 | VT-x/AMD-V, host/guest hay root/nonroot, guest vẫn user/kernel; VMCS, NPT/EPT/RVI, TLB miss, DMA domain và remap interrupt; ARM EL2/HVC trong deep.
+18.5 Types of VMs and Their Implementations | 713 | phân loại theo vị trí và giao diện; không trộn VM hệ thống/JVM/container.
+18.5.1 The Virtual Machine Life Cycle | 713 | cấu hình CPU/RAM/network/disk, cấp/chạy/xóa; clone và sprawl; ví dụ sách 2 vCPU,4GB,10GB,DHCP,DVD.
+18.5.2 Type 0 Hypervisor | 713–714 | firmware, partition, tài nguyên dành riêng, control partition cho I/O; có thể đổi phần cứng/hợp tác guest.
+18.5.3 Type 1 Hypervisor | 714–715 | chạy trên hardware; scheduling/memory/drivers; ESX, Xen và OS đa dụng KVM/Hyper-V theo sách; consolidation đánh đổi quản lý.
+18.5.4 Type 2 Hypervisor | 715–716 | ứng dụng trên host OS, tiện cho sinh viên, phụ thuộc host/đặc quyền; không suy hiệu năng tuyệt đối từ nhãn.
+18.5.5 Paravirtualization | 716–717 | guest biết giao diện; hypercall, buffer vòng request/outstanding/response; bảng trang read-only, cập nhật theo lô ở Xen trong sách.
+18.5.6 Programming-Environment Virtualization | 717 | môi trường API/bytecode thay vì sao phần cứng; native JVM trên từng host; portability có điều kiện.
+18.5.7 Emulation | 717–718 | khác ISA, dịch mọi lệnh; bảo tồn mã cũ; mô hình 10 lệnh host/1 lệnh guest không phải hệ số phổ quát.
+18.5.8 Application Containment | 718–719 | một kernel, Solaris zones/global zone, BSD jail, Linux containers; resource control và orchestration Docker/Kubernetes ở bối cảnh 2018.
+18.6 Virtualization and Operating-System Components | 719 | cùng tài nguyên được quản ở hai tầng.
+18.6.1 CPU Scheduling | 720 | hai tầng scheduler, overcommit, ví dụ sách 6 CPU/12 vCPU; ví dụ tự dựng 1 pCPU,2 vCPU,quantum2,4ms CPU thành6ms wall; clock drift và real-time.
+18.6.2 Memory Management | 721–722 | guest virtual→guest physical→host physical; overcommit; double paging, balloon allocate/pin/reclaim, chia sẻ trang hash rồi so byte và COW.
+18.6.3 I/O | 722–723 | dedicate/passthrough, mô phỏng device, idealized driver; DMA/interrupt; kiểm tra block; switch ảo, bridged/NAT.
+18.6.4 Storage Management | 723–724 | image file→disk guest; nhiều image; P-to-V,V-to-P; dữ liệu disk khác trạng thái RAM.
+18.6.5 Live Migration | 724–726 | xác nhận đích,tạo state,copy RO,RW,dirty lặp,freeze/copy cuối/resume/ack/xóa nguồn; MAC di chuyển; shared storage của mô hình sách; điều kiện hội tụ.
+18.7 Examples | 726 | hai cách dùng từ VM khác nhau.
+18.7.1 VMware | 726–727 | Workstation type2,Linux host,FreeBSD/NT/XP guest ở hình sách; image và trạng thái chạy nhất quán.
+18.7.2 The Java Virtual Machine | 727–728 | compile .class,loader,verifier stack/pointer,interpreter,JIT/cache,GC; không boot guest kernel.
+18.8 Virtualization Research | 728–729 | unikernel/library OS/one address space; partitioning/separation hypervisor, tài nguyên dành riêng và real-time, shared channel.
+18.9 Summary | 729–730 | nối cơ chế phần cứng với quản lý tài nguyên; giới hạn isolation/overcommit/migration.
+19.1 Advantages of Distributed Systems | 733–735 | loosely coupled nodes, local/remote,no shared memory/clock; client–server/P2P/hybrid.
+19.1.1 Resource Sharing | 734–735 | chia sẻ file,DB,printer,GPU từ xa; quyền và chi phí truyền.
+19.1.2 Computation Speedup | 735 | subcomputation,load balancing; ví dụ tự dựng 8 job×2s/4nodes+1s=5s, speedup3,2.
+19.1.3 Reliability | 735 | dư thừa hardware/data/path; lỗi một vai trò duy nhất vẫn dừng cả dịch vụ; phát hiện/chuyển/phục hồi.
+19.2 Network Structure | 735–738 | LAN/WAN theo phạm vi địa lý; không định nghĩa bằng tốc độ.
+19.2.1 Local-Area Networks | 736–737 | Ethernet802.3,WiFi802.11,AP/router,switch; thông số trong sách chỉ là 2018.
+19.2.2 Wide-Area Networks | 737–738 | router,regional/backbone,Internet,privateWAN,cellular; bottleneck access, Internet khác Web.
+19.3 Communication Structure | 738 | từ tên dịch vụ tới tiến trình nhận.
+19.3.1 Naming and Name Resolution | 738–741 | host+identifier,hosts-file không scale,DNS phân cấp/delegation/cache/backup; eric.cs.yale.edu là domain name, không phải địa chỉ IP; Java InetAddress deep.
+19.3.2 Communication Protocols | 741–745 | 7 lớp OSI riêng chức năng; TCP/IP ít lớp; peer logical vs actual flow; encapsulation; auth/encryption không tự có.
+19.3.3 TCP/IP Example | 745–746 | IPv4 cùng LAN/khác LAN,routing,next hop,ARP broadcast local/cache aging,MAC đổi mỗi chặng; IP đích vẫn end-to-end nếu bỏ NAT; TTL thay đổi.
+19.3.4 Transport Protocols UDP and TCP | 746–749 | port và demultiplex,khác PID; 21/22/25/80 theo sách; kết nối hai đầu.
+19.3.4.1 User Datagram Protocol | 747–748 | KHÔNG bookmark; 4 header fields,connectionless,loss/reorder,app policy; checksum không đảm bảo delivery.
+19.3.4.2 Transmission Control Protocol | 748–749 | KHÔNG bookmark; byte stream,ACK/sequence/timer/retry/duplicate,setup/close,cumulative ACK,pipeline,flow vs congestion; mô phỏng byte seq chính xác.
+19.4 Network and Distributed Operating Systems | 749–753 | người dùng thấy máy xa hay cùng giao diện; phân biệt mục tiêu và hiện thực.
+19.4.1 Network Operating Systems | 750–751 | truy cập tài nguyên từ xa có chủ ý.
+19.4.1.1 Remote Login | 750 | KHÔNG bookmark; SSH encrypted socket,account/auth,remote process thực thi.
+19.4.1.2 Remote File Transfer | 750–751 | KHÔNG bookmark; FTP/SFTP,get/put/ls/cd; bản chép riêng không tự đồng bộ.
+19.4.1.3 Cloud Storage | 751 | KHÔNG bookmark; upload/download/share,GUI,đổi mô hình thao tác; không đồng nhất DFS gắn vào cây.
+19.4.2 Distributed Operating Systems | 751–753 | che việc đặt dữ liệu/tính toán/tiến trình; ba dạng migration riêng.
+19.4.2.1 Data Migration | 751–752 | KHÔNG bookmark; whole file/portions,writeback,biểu diễn dữ liệu khác kiến trúc; ví dụ100MiB/1MiB.
+19.4.2.2 Computation Migration | 752 | KHÔNG bookmark; RPC/new processQ cạnh data,return summary; ví dụ4KiB vs100MiB.
+19.4.2.3 Process Migration | 752–753 | KHÔNG bookmark; load,parallel,hardware/software,data preferences; transparent/explicit,state/open resources; không đồng nhất tải script với live state.
+19.5 Design Issues in Distributed Systems | 753–757 | robustness,transparency,scalability ràng buộc nhau.
+19.5.1 Robustness | 754–756 | failure types,graceful degradation,chi phí redundancy,RAID không thay mạng/server.
+19.5.1.1 Failure Detection | 754–755 | KHÔNG bookmark; heartbeat,I-am-up/Are-you-up,timeout và alternate route; không chứng minh B chết.
+19.5.1.2 Reconfiguration | 755 | KHÔNG bookmark; update routes/service list,elect coordinator; partition và hai coordinator vi phạm mutual exclusion.
+19.5.1.3 Recovery from Failure | 755–756 | KHÔNG bookmark; heartbeat trở lại,rejoin cập nhật routes/down list/message/log,không mở ghi ngay.
+19.5.2 Transparency | 756 | che local/remote,user mobility,home/environment,LDAP và desktop ảo; che vị trí không xóa latency.
+19.5.3 Scalability | 756–757 | saturated CPU/I/O/network; thêm node gây tải phụ,spare capacity; compression vs dedup/file vs block,ví dụ3×4block→6block.
+19.6 Distributed File Systems | 757–761 | service/server/client/client-interface/intermachine; network overhead và mục tiêu hai mô hình; NFS mặc định v3 khi sách không nói khác.
+19.6.1 The Client–Server DFS Model | 758–759 | metadata+data ở server,auth/permissions,NFSv3 stateless/idempotence có điều kiện,OpenAFS cache/write-on-close; export trên localFS;bottleneck/SPOF.
+19.6.2 The Cluster-Based DFS Model | 759–761 | metadata server vs chunk data path,replication eg3,parallel access/rebalance; GFS4 observations/HDFS/MapReduce; scale không tự xóa metadata failure.
+19.7 DFS Naming and Transparency | 761–764 | tên logic→ID→blocks+machine,replica set.
+19.7.1 Naming Structures | 761–763 | location transparency vs independence,static vs dynamic,file migration; diskless client bootstrap ROM trước DFS.
+19.7.2 Naming Schemes | 763 | host:local,remote mount,global namespace; NFS mount khác giữa client,OpenAFS; admin/access complications.
+19.7.3 Implementation Techniques | 763–764 | component unit,stable structured ID,generation/timestamp uniqueness; name→ID→unit location; replicate/cache mapping và invalidation.
+19.8 Remote File Access | 764–767 | remote service vs client cache,reduce network+disk; sách mô tả mô hình không phổ quát mọi phiên bản NFS.
+19.8.1 Basic Caching Scheme | 764–765 | miss/fill/hit,master vs replicas; caching grain/block/chunk/whole file; OpenAFS64KB và Ethernet~1,5KB đúng đơn vị sách; worked hit-latency ví dụ tự dựng.
+19.8.2 Cache Location | 765–766 | RAM vs disk,restart/persistence/diskless,speed; server+client memory cache,hybrid.
+19.8.3 Cache-Update Policy | 766–767 | write-through,delayed/write-back,eviction/periodic/write-on-close; overwrite coalescing,cửa sổ mất dữ liệu và close delay.
+19.8.4 Consistency | 767 | client validate frequency vs server tracking/conflict disable caching; HDFS append/single writer vs GFS random/concurrent theo sách; cập nhật master khác invalidation cache B.
+19.9 Final Thoughts on Distributed File Systems | 767–768 | pNFS,NFS gateway,HDFS hạn chế random-write trong bối cảnh2018; clustered/parallelFS,Lustre/GPFS,namespace; không đồng nhất cloud/object/POSIX.
+19.10 Summary | 768–769 | naming,transport,faults,DFS cache/consistency; liên hệ Chapter18.
+
+TRẠNG THÁI TRIỂN KHAI VÀ KIỂM THỬ
+Hoàn tất phần nội dung và kiểm tra cục bộ ngày 05-12-2026.
+
+A. RÀ KIẾN THỨC (tách khỏi lượt rà cách giảng)
+- Đọc bảng get_toc và nội dung tương ứng từng hàng ở trên; đối chiếu cơ chế,
+  ví dụ và đánh đổi, không chỉ sự có mặt của tiêu đề. 60 mục có bookmark và
+  11 mục nhỏ phát hiện trong trang: tổng 71. Đúng thứ tự 18.1–18.9, 19.1–19.10.
+- Kiểm tra trực quan trang mở đầu hai chương: 701/PDF838 và 733/PDF871.
+  Không lấy độ lệch Chapter18 áp sang Chapter19. Các con số tham chiếu,
+  minidisk, ba yêu cầu VMM, cấu hình guest, 6/12 CPU, ví dụ VMware/JVM,
+  trình tự migration và DFS được đọc lại ở trang in đã ghi trong bảng.
+- Các nội dung cần bổ sung khi rà đã được đưa vào bài: các trường Ethernet
+  và payload gồm header tầng trên; mô tả flush dữ liệu/metadata NFS và
+  OpenAFS theo phạm vi sách; phân biệt Internet với Web, tên miền với IP,
+  seq byte với số gói, ACK với commit ứng dụng; double paging với hai bước
+  dịch địa chỉ; cache còn byte trên đĩa với cache được xác nhận hợp lệ.
+- Các phần kiến trúc VMCS/EPT/RVI, ARM, Xen ring, thông số mạng, API Java,
+  cấu trúc frame và flush phiên bản được đặt trong details.deep sau phần
+  cốt lõi. Các triển khai sản phẩm/hướng nghiên cứu ghi bối cảnh 2018.
+- Nguồn bổ sung chính thống đã đọc: RFC1034 (DNS), RFC826 (ARP), RFC793
+  (seq/ACK lịch sử). Liên kết đặt ngay ở mục tương ứng. Không thêm hướng
+  dẫn sản phẩm hiện hành hay đánh đồng mô hình 2018 với mọi triển khai.
+- Ví dụ sách và ví dụ tự dựng được ghi riêng trong bài và Textbook Reference.
+  Tất cả mô phỏng thu nhỏ ghi kích thước, trạng thái ban đầu và phần bỏ qua.
+
+Phép tính và phản chứng đã kiểm tra riêng:
+* 950000×3 µs = 2850000 µs = 2,85 s; sách làm tròn khoảng3 s/5% cho phép thử
+  Windows XP, không suy hiệu năng chung.
+* RR1pCPU: A[0,2),B[2,4),A[4,6),B[6,8); A/B dùng4 ms CPU, xong6/8 ms.
+  Hai pCPU dành riêng: cả hai xong4 ms, tổng công việc vẫn8 ms CPU.
+* VA2500 = 2×1024+452; GPA=5×1024+452=5572; HPA=9×1024+452=9668.
+  Đổi host frame12 ->12740. Thiếu tầng2 không tự coi bảng guest sai.
+* Balloon: A6+B2 -> A4+B2+rảnh2 -> A4+B4; tổng luôn8 frame host.
+  Trang guest ghim bởi balloon khác frame host được thu hồi.
+* Migration ít ghi: gửi2+6+2+1=11 MiB, truyền2,75 s, dừng truyền0,25 s.
+  Nhiều ghi:2+6+4+4+4=20 MiB, truyền5 s, dừng truyền1 s.
+  Hai vòng trước buộc dừng là chính sách mô hình; không có hai guest cùng
+  chạy workload; chỉ kết thúc nguồn sau xác nhận đích. Disk đã dùng chung.
+* ARP khác LAN hỏi gateway10.0.0.1 ở chặng đầu; router hỏi10.0.1.20 ở LAN
+  đích. Cùng LAN hỏi thẳng10.0.0.20. DNSấm bỏ3 truy vấn tới cây nhưng
+  không bỏ định tuyến/ARP. Mô hình không NAT; MAC thay, IPđích giữ nguyên.
+* TCP mỗi segment1 byte:100–103; ACK là byte kế. Khi B101 mất,C102 còn
+  trong buffer thì app chỉ A, ACK101. B tới giao B,C ->ACK103. Mất ACK104
+  gửi lại D nhưng app vẫn4 byte; dữ liệu phát5 lần, bỏ1 bản trùng.
+  UDP mấtB chỉACD; đảo thứ tựACBD; không tự sửa thànhABCD.
+* Tám việc2 s trên4 nút +1 s điều phối ->5 s, speedup3,2; +13 s ->17 s,
+  speedup16/17<1. 100 MiB ở10 MiB/s ->10 s; 1MiB ->0,1s; 4KiB ->0,000390625s.
+* Heartbeat t0,hạn3s: ba sự thật cùng quan sát tới t3. Reply quaC tại4s
+  hoặc5s mới bổ sung hiểu biết của A; im lặng không chứng minh B đã chết.
+* DFS hai chunk4MiB/hệ số2:8MiBlogic,16MiBpayload. D2hỏng còn8MiBpayload
+  sống. Client đọc8MiB chưa phục hồi đủ2 bản; chép sửa8MiB vềD4 mới đủ.
+* Name->(U7,F42,G3), U7->S1 đổi thànhS2; ID vẫn ổn định, vị trí phải cập nhật.
+* Cache10đọc cùng block:20+9×1=29ms, trung bình2,9ms, hit9/10; đã bỏ validate.
+* Hai ghi local v2,v3: write-through2 commit; trả sau/close1 commit nếu sống
+  tới mốc; crash trước mốc0 commit, serverv1, bản cuối v3 trongRAM mất.
+  Bộ đếm2 là số lần ghi local chưa bền khi sập, không phải2 block mất.
+  Commit không tự vô hiệu cacheB; callback và kiểm tra theo kỳ có bước riêng.
+* ABCD/ABCE/ABCF:12 blocklogic ->6blockpayload ở dedup mứcblock, vẫn12 ở
+  mứcfile; bỏmetadata, không coi nén và dedup là cùng thao tác.
+
+B. RÀ CÁCH GIẢNG (lượt độc lập)
+- Đối chiếu mạch mở bài, đoạn dẫn chương, giải thích từng bước và câu hỏi
+  trước mô phỏng với Buổi1–3; giữ tình huống cổng nộp bài từ Buổi3/7.
+- Chuyển từ nhu cầu phòng thực hành sang ranh giới kernel/VMM trước khi
+  nói trap, rồi từ nhiều VM/host sang mạng và DFS; không mở bằng danh sách
+  thuật ngữ. Mỗi tiểu mục khác bản chất được giảng riêng.
+- Ví dụ có trạng thái đầu, đơn vị và các bước trung gian ngay trong văn bản,
+  bảng/hình đặt sau lời giải thích. Nội dung chính đọc được khi không có JS.
+- Rà143 đoạn trực tiếp trong nội dung/hero: không có đoạn vượt160 từ phân
+  tách bằng khoảng trắng; các đoạn chuyển có thể ngắn hơn phần giảng.
+- Sửa các nhãn gây hiểu nhầm về thời điểm: chưa có ACK dữ liệu lúc ban đầu,
+  chưa có kết quả cuối ở balloon, đã tới router sau phân giải DNS, target
+  không tô như vừa sửa khi chỉ source vừa dirty, thời gian dừng dùng giây.
+- Sửa đường nối từng kernel khách với VMM; định nghĩa dirty page, cache
+  hit/miss/hit ratio; tách glossary server/service, host/hostOS, hit/ratio,
+  protocol/stack vì không phải đồng nghĩa. Cuối cùng136 hàng, sắp tên Anh.
+- Kiểm tra 17 lời giải, bảng tổng kết và các câu “Đoán trước” dùng đúng dữ
+  kiện và tình huống có thể chọn, không đưa ra kết luận ngoài giả định.
+
+C. KIỂM TRA TĨNH
+- buoi-8.html cân bằng thẻ qua stack HTMLParser; không IDtrùng.
+- So chính xác tên và thứ tự71 h3/h4 với bảng nguồn đã trích; đủ19 h3 mục
+  sách trong sidebar, hai chương và nhóm Summary & Review.
+- Duyệt9 HTML ở gốc repo: không liên kết fragment/file hay tài nguyên
+  cục bộ hỏng, không IDtrùng. Title/crumb/meta đúng Buổi8, Chapter18–19.
+- 9 host mô phỏng đều có box.predict ngay trước, 17 details.quiz có lời
+  giải,136 hàng glossary xếp theo tên Anh,4 SVG tĩnh theo teaching-svg.
+- node --check assets/buoi-8.js: PASS. git diff --check: PASS.
+- Node VM gọi các trace với mọi lựa chọn:40 tổ hợp,372 frame độc lập.
+  Kiểm tra các bất biến và kết quả số nêu ở A; render không sửa dữ liệu.
+
+D. PLAYWRIGHT + CHROME THỰC TẾ
+Chrome executable: C:/Program Files/Google/Chrome/Application/chrome.exe
+Chrome158.0.8127.89, headless; HTTPserver cục bộ127.0.0.1:8765.
+Bốn cấu hình:1280×900/light,1280×900/dark,390×900/light,390×900/dark.
+
+Tổ hợp được chạy hết ở cả bốn cấu hình:
+- Lệnh khách:2 loại lệnh ×3 cách xử lý =6.
+- CPU:1 hoặc2 pCPU =2.
+- Bộ nhớ:dịch đủ/thiếu tầng2/balloon =3.
+- Migration:ít ghi/nhiều ghi =2.
+- DNS/ARP:cùng/khácLAN ×DNSlạnh/ấm =4.
+- UDP/TCP:UDPthường/mấtB/đảo; TCPthường/mấtB/mấtACKcuối =6.
+- Heartbeat:nút sập/link đứt/chậm =3.
+- DFS:không lỗi/D2hỏng =2.
+- Cache:3 cách ghi ×2 cách hợp lệ ×2 trạng thái client =12.
+Tổng40×4=160 ca UI,1328 bước chuyển để kiểm tra trạng thái và bề rộng,
+8 kiểm tra thêm khi mở toàn bộ details/sau in:1336 kiểm tra bề rộng PASS.
+
+Mỗi tổ hợp kiểm tra:ban đầu, từng Bước tiếp tới cuối, Bước trước, lùi rồi
+trở lại kết quả, Làm lại về cùng trạng thái, nút disabled đúng đầu/cuối;
+Phát tự động tới cuối, Tạm dừng giữ bước, tiếp tục, Phát lại từ đầu và đổi
+lựa chọn khi đang phát. Dùng Playwright Clock chạy timer thật của lab.js
+với nhịp1600ms mà không phải chờ thời gian thực. Không thay logic sản phẩm.
+Kiểm tra bổ sung riêng từng select khi đang phát:13 select×4=52 ca PASS;
+đổi mỗi select đều dừng timer và về đầu. IDđộng sau mount không trùng.
+
+Kết quả cuối DOM được đối chiếu số CPU, MiB, số lần phát, replica và commit,
+không chỉ kiểm tra nhãn “xong”. Duyệt từng frame không có NaN/undefined.
+Không console.error, pageerror hay requestfailed. Không cuộn ngang toàn
+trang ở cả1280/390, kể cả tất cả details mở. Khung SVG/bảng rộng cuộn bên
+trong; bốn hình mobile còn được kéo hết sang phải để xem phần bị che.
+Menu mobile mở/đóng, Escape, chọn mục làm đóng menu và tới hash đúng.
+Theme đổi hai chiều, lưu qua reload; no-JS vẫn có đầy đủ phần đọc và bài
+quiz, nút cầnJS bị ẩn. Print mở details, chuyển sáng, ẩn mô phỏng và điều
+hướng, rồi khôi phục theme/trạng thái details khi kết thúc.
+
+E. RÀ ẢNH VÀ IN
+- Chụp160 ảnh ở thư mục tạm ngoài repo:4 hình×4 cấu hình, khung đầu/giữa/
+  cuối9 mô phỏng×4, thêm dịch bảng, freeze, mấtACK, bản trùng, callback,
+  phần bên phải của hình mobile và4 ảnh viewport có thanh trên.
+- Đã mở ảnh bằng view_image và xem các sheet sáng/tối cho cả hai bề rộng,
+  các trạng thái quan trọng:dirty không co, frame vừa thu chưa cấp, CchờB,
+  ACKmất nhưng app đã đủ, đọc đủ nhưng replica1/1, serverv3/cacheBv1.
+- Chữ, viền và màu trạng thái đọc được ở hai theme; không dùng riêng màu
+  để báo lỗi. Component screenshot tạm ẩn thanh sticky/skip nhằm tránh
+  thanh cố định che ảnh dài; ảnh viewport riêng giữ nguyên thanh trên.
+- In bằng Chrome ra PDFkiểm tra ngoài repo:28 trang A4 sau khi bỏ pager
+  làm trang cuối gần trống; giữ nguyên cả box.predict khi ngắt trang.
+  Đã render và mở các trang đầu, hình và cuối để kiểm tra font, dấu Việt,
+  bảng, hình và khoảng trắng. PDFin này không phải tệp giao hay tệp Git.
+
+F. PHẠM VI GIT VÀ XUẤT BẢN
+- Đầu phiên workingtree sạch trênmain. Sau git fetch, HEADvàorigin/main
+  không lệch. Chỉ7 tệp trong phạm vi:buoi-8.html,assets/buoi-8.js/css,
+  docs/buoi-8-audit.txt,buoi-7.html,index.html,README.md.
+- *.pdf vẫn bị bỏ qua; bản trích, script kiểm thử và toàn bộ ảnh nằm ở
+  TEMP/os-buoi8 ngoài repo. Không thêm PDF, ảnh kiểm thử, thư viện hay
+  thay đổi các buổi trước ngoài liên kết tiếp từ Buổi7.
+- GitHub Pages xác nhận phục vụ main, đường dẫn /; URL:
+  https://padduwcs.github.io/OS/buoi-8.html
+- Kết quả sau push và kiểm tra công khai sẽ được bổ sung sau khi triển khai.

@@ -1,0 +1,58 @@
+/* Buổi 8: màu và kiểu chữ theo theme chung. */
+.b8-lab{min-width:0;margin:1.5rem 0 2rem}
+.b8-lab .sim-h{display:block}
+.b8-lab .ttl small{font-size:.875rem;line-height:1.6;margin-top:.45rem}
+.b8-options{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1rem}
+.b8-options label{display:flex;flex-direction:column;gap:.35rem;min-width:0;max-width:100%;font:.875rem/1.5 var(--sans);color:var(--ink-2)}
+.b8-options select{min-height:2.6rem;max-width:100%;width:100%;padding:.4rem 2rem .4rem .55rem;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);font:.875rem/1.5 var(--sans)}
+.b8-board{min-width:0;padding:0 1rem 1rem;font:.9rem/1.65 var(--sans)}
+.b8-board h5{margin:0 0 .5rem;font:600 .9rem/1.5 var(--sans);color:var(--ink)}
+.b8-key{font:.875rem/1.6 var(--sans);color:var(--ink-2);margin:.8rem 0;overflow-wrap:anywhere}
+.b8-hint{display:none;font:.875rem/1.5 var(--sans);color:var(--ink-2)}
+.b8-table{max-width:100%;margin:.8rem 0;overscroll-behavior-x:contain}
+.b8-table table{min-width:520px;font-size:.875rem;line-height:1.6}
+.b8-table th,.b8-table td{padding:.5rem .65rem;font-size:inherit}
+.b8-table caption{font-size:.82rem;line-height:1.6;color:var(--ink-2)}
+.b8-svg-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:.5rem 0}
+.b8-svg-scroll .teaching-svg{display:block;width:100%;min-width:640px;height:auto;max-height:none}
+.b8-svg-scroll .teaching-svg text{font-size:15px}
+.b8-svg-scroll .teaching-svg text.annotation{font-size:13px}
+.b8-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.8rem 0 0;padding:0}
+.b8-stats>div{display:block;min-width:0;margin:0;padding:.65rem .8rem;border:1px solid var(--line);border-radius:7px;background:var(--surface-2)}
+.b8-stats dt{font:.875rem/1.5 var(--sans);color:var(--ink-2)}
+.b8-stats dd{margin:.25rem 0 0;font:600 .9rem/1.6 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+.b8-flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:1rem 0;padding:0;list-style:none}
+.b8-flow li{min-width:0;display:flex;flex-direction:column;gap:.4rem;margin:0;padding:.75rem .85rem;border:1px solid var(--line-2);border-radius:7px;background:var(--surface-2)}
+.b8-flow span{font-size:.875rem;color:var(--ink-2);overflow-wrap:anywhere}
+.b8-current{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)!important}
+.b8-flow .b8-current b{color:var(--accent-ink)}
+.b8-pair,.b8-caches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0}
+.b8-caches{grid-template-columns:repeat(3,minmax(0,1fr))}
+.b8-pair>div,.b8-caches>div{min-width:0;padding:.8rem;border:1px solid var(--line-2);border-radius:7px;background:var(--surface-2);overflow-wrap:anywhere}
+.b8-pair p,.b8-caches p{margin:.35rem 0}
+.b8-pair small,.b8-caches small{font-size:.82rem;color:var(--ink-2)}
+.b8-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;list-style:none;margin:.8rem 0 0;padding:0}
+.b8-pages li{min-width:0;display:flex;flex-direction:column;align-items:center;gap:.15rem;margin:0;padding:.4rem .15rem;border:1px solid var(--line-2);border-radius:5px;background:var(--surface);font-size:.875rem}
+.b8-pages small{font-size:.75rem}
+.b8-dirty{border:2px solid var(--min)!important;background:var(--min-soft)!important;color:var(--ink)}
+.b8-payload{font:600 1.05rem/1.6 var(--mono);color:var(--accent-ink)}
+.b8-servers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:1rem 0}
+.b8-servers>div{min-width:0;padding:.8rem;border:1px solid var(--line-2);border-radius:7px;background:var(--surface-2)}
+.b8-servers p{font:600 1rem/1.6 var(--mono);margin:.5rem 0}
+.b8-servers small{font-size:.82rem;color:var(--ink-2)}
+.b8-lab .sim-note{font-size:.9rem;line-height:1.65;overflow-wrap:anywhere;min-height:6rem}
+@media screen and (max-width:640px){
+  .b8-options,.b8-flow,.b8-pair,.b8-caches,.b8-stats{display:grid;grid-template-columns:1fr}
+  .b8-options label{width:100%}
+  .b8-hint{display:block}
+  .b8-board{padding:0 .65rem .8rem}
+  .b8-lab .sim-note{min-height:0}
+  .b8-lab .lab-step-actions{gap:.4rem}
+}
+@media print{
+  .b8-lab,.content .pager{display:none}
+  .content .box.predict{break-inside:avoid}
+  .content h2,.content h3,.content h4{break-inside:avoid;break-after:avoid-page}
+  .b8-svg-scroll{overflow:visible;max-width:100%}
+  .b8-svg-scroll .teaching-svg{min-width:0;width:100%}
+}
