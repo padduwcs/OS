@@ -1,0 +1,223 @@
+BUỔI 7 · SECURITY & PROTECTION · NHẬT KÝ ĐỐI CHIẾU
+Ngày biên soạn và kiểm tra: 04-12-2026 (Asia/Bangkok)
+
+Nguồn: Operating System Concepts, 10th Edition, Silberschatz, Galvin,
+Gagne, Wiley, 2018; PDF cục bộ, không đưa vào Git.
+Đã dùng PyMuPDF get_toc() và get_text() để đọc hai chương; kiểm tra
+cả tiêu đề trong trang, không chỉ bookmark. Bảng được lập trước khi viết.
+Chapter 16: trang in 621–665, PDF 755–799 (số trang 1-based).
+Chapter 17: trang in 667–697, PDF 803–833. Không áp dụng một độ lệch
+chung vì có phần bài tập riêng giữa các chương.
+
+BẢNG ĐỐI CHIẾU TRƯỚC TRIỂN KHAI
+Mục | Trang in bắt đầu | Nội dung cần giảng, ví dụ và đánh đổi
+16.1 The Security Problem | 621 | Security/protection; threat/attack; CIA, theft, DoS; masquerade, replay, modification, MITM, hijacking, escalation; bốn lớp và con người.
+16.2 Program Threats | 625 | Chương trình độc hại và chương trình lành bị đổi hành vi.
+16.2.1 Malware | 625 | Trojan, login giả, spyware, ransomware, back door, logic bomb, compiler back door; least privilege và code review.
+16.2.2 Code Injection | 628 | Copy không chặn; padding, biến, return address; shellcode/trampoline/NOP-sled; heap, use-after-free, double-free; mô hình bộ nhớ thu nhỏ.
+16.2.3 Viruses and Worms | 631 | Host và tự lan; dropper; file, boot, macro, rootkit, source, polymorphic, encrypted, stealth, multipartite, armored; monoculture.
+16.3 System and Network Threats | 634 | Attack surface, secure by default, zombie/botnet, kết nối không dây.
+16.3.1 Attacking Network Traffic | 635 | Sniffing, spoofing, MITM; IP không chứng minh danh tính.
+16.3.2 Denial of Service | 636 | Cạn tài nguyên, nghẽn mạng, DDoS; khóa tài khoản gây DoS; tải hợp lệ cũng quá tải.
+16.3.3 Port Scanning | 637 | Thăm dò, fingerprinting, khác khai thác; công cụ dùng hai mục đích.
+16.4 Cryptography as a Security Tool | 637 | Giới hạn bên nhận/bên gửi bằng khóa thay cho tin địa chỉ.
+16.4.1 Encryption | 638 | K,M,C,E,D; plaintext/ciphertext; độ bí mật khóa và tính khả thi tính toán.
+16.4.1.1 Symmetric Encryption | 639 | DES 64/56; 3DES 168 danh nghĩa; AES block128, key128/192/256; block/stream, keystream XOR.
+16.4.1.2 Asymmetric Encryption | 641 | RSA p7 q13 N91 phi72 e5 d29; 69→62→69; chi phí và khóa công khai/bí mật.
+16.4.1.3 Authentication | 641 | H, collision, digest không xác thực; MAC; chữ ký, nonrepudiation; khác xác thực người dùng.
+16.4.1.4 Key Distribution | 644 | N(N−1)/2 khóa cặp; thế khóa MITM; certificate, CA, X.509, chuỗi tin cậy.
+16.4.2 Implementation of Cryptography | 645 | TLS, IPsec/IKE/VPN, mã hóa ứng dụng; phạm vi bảo vệ từng lớp.
+16.4.3 An Example: TLS | 646 | Biến thể RSA lịch sử; random28, pms46, ms48; bốn khóa hai chiều; kiểm chứng certificate, dữ liệu phiên, replay.
+16.5 User Authentication | 648 | Biết/có/là; authentication không phải authorization.
+16.5.1 Passwords | 649 | Tài khoản và mật khẩu; tiện dụng và phạm vi quyền.
+16.5.2 Password Vulnerabilities | 649 | Guess/brute force/dictionary; 4 chữ số=10000; sniff, shoulder surf, keylogger, sharing; history/aging là lịch sử.
+16.5.3 Securing Passwords | 650 | Hash không giải mã nhưng đoán offline được; salt công khai riêng; shadow; bảng thử mô phỏng cùng/khác salt.
+16.5.4 One-Time Passwords | 652 | Challenge–response, chống dùng lại, token/PIN, hai yếu tố khác loại.
+16.5.5 Biometrics | 652 | Mẫu đặc trưng, sai số chấp nhận/từ chối; đa yếu tố, phiên vẫn có thể bị chiếm.
+16.6 Implementing Security Defenses | 653 | Defense in depth, lớp chặn/phát hiện/phục hồi.
+16.6.1 Security Policy | 653 | Chính sách rõ đối tượng, người, hành động; cập nhật và phổ biến.
+16.6.2 Vulnerability Assessment | 653 | Risk assessment, penetration testing, cấu hình và bản vá; ưu tiên máy thử; obscurity không đủ.
+16.6.3 Intrusion Prevention | 655 | Signature/anomaly, IDS/IPS/honeypot; zero-day, FP/FN; 1000000 records,20 intrusions records,80%,0.01%→~13.79%.
+16.6.4 Virus Protection | 657 | Signatures/families, sandbox, baseline hash bảo vệ; nguồn tin cậy và giới hạn.
+16.6.5 Auditing, Accounting, and Logging | 659 | Event/resource/audit trail; bảo vệ log và chi phí.
+16.6.6 Firewalling to Protect Systems and Networks | 659 | Internet–DMZ–internal; rule, allowed-channel attack; personal/proxy/XML/syscall firewall.
+16.6.7 Other Solutions | 661 | ASLR không sửa bug; phân vùng system read-only, dm-verity lịch sử.
+16.6.8 Security Defenses Summarized | 661 | Con người, vật lý, cấu hình, cập nhật, mật mã, kiểm tra và phục hồi.
+16.7 An Example: Windows 10 | 662 | SID/token/subject; DACL/SACL; MIC NoWriteUp và UAC; kế thừa, auditing; bối cảnh 2018.
+16.8 Summary | 664 | Từ mối đe dọa tới danh tính, cần cưỡng chế quyền bên trong.
+17.1 Goals of Protection | 667 | Policy/mechanism, lỗi và tấn công, tin cậy hệ thống.
+17.2 Principles of Protection | 668 | Least privilege, compartmentalization, audit trail, defense in depth.
+17.3 Protection Rings | 669 | Ring0/user3, gate/trap/interrupt; không nhảy địa chỉ tùy ý; ARM/TEE/hypervisor trong đọc thêm.
+17.4 Domain of Protection | 671 | Object/operation, need-to-know, tách quyền người dùng cùng user mode.
+17.4.1 Domain Structure | 673 | <object,rights>, shared, static/dynamic; đổi nội dung hoặc domain; user/process/procedure.
+17.4.2 Example: UNIX | 674 | Real/effective UID; setuid passwd; kiểm tra đối tượng; nguy cơ root.
+17.4.3 Example: Android Application IDs | 675 | UID/GID theo app, thư mục riêng; GID và isolated UID lịch sử.
+17.5 Access Matrix | 675 | Hàng domain/cột object; switch, copy/transfer/limited copy, owner/control; confinement; mô phỏng thay đổi ma trận.
+17.6 Implementation of the Access Matrix | 679 | Ma trận thưa, cùng dữ liệu so bốn cách.
+17.6.1 Global Table | 679 | Bộ ba, tìm và chi phí, quyền mặc định/nhóm.
+17.6.2 Access Lists for Objects | 679 | Theo cột, default, tra người; khó liệt kê hết quyền một domain.
+17.6.3 Capability Lists for Domains | 680 | Theo hàng, không giả mạo, tag hoặc vùng riêng; không phải con trỏ thường.
+17.6.4 A Lock–Key Mechanism | 681 | Locks theo object, keys theo domain được OS giữ; thay lock.
+17.6.5 Comparison | 681 | Lookup/revoke/locality; ACL khi open, quyền trong bảng mở mỗi read/write.
+17.7 Revocation of Access Rights | 682 | Immediate/delayed, selective/general, partial/total, temporary/permanent; reacquisition/back-pointers/indirection/keys; không lấy lại dữ liệu đã đọc.
+17.8 Role-Based Access Control | 683 | User→role→privilege, Solaris; tách nhiệm vụ và vòng đời phân công.
+17.9 Mandatory Access Control (MAC) | 684 | DAC/MAC, labels và chính sách, confidentiality khác integrity; hai nghĩa MAC khác nhau.
+17.10 Capability-Based Systems | 685 | Hydra/CAP lịch sử; phân biệt capability tổng quát với Linux bitmask.
+17.10.1 Linux Capabilities | 685 | Chia root, permitted/effective/inheritable; drop và giới hạn kernel-defined.
+17.10.2 Darwin Entitlements | 686 | Khai báo quyền XML, gắn code signature, không tự nhận quyền.
+17.11 Other Protection Improvement Methods | 687 | Nhiều lớp hạn chế bổ sung.
+17.11.1 System Integrity Protection | 687 | Bảo vệ tài nguyên OS cả trước root; ngoại lệ entitlement.
+17.11.2 System-Call Filtering | 688 | Chặn call/đối số; profile ngoài kernel, SECCOMP-BPF; không thay mọi kiểm tra path.
+17.11.3 Sandboxing | 689 | Đặt giới hạn sớm, không tự bỏ; kết hợp MAC/filter/runtime; không cam kết tuyệt đối.
+17.11.4 Code Signing | 690 | Xác thực nguồn và toàn vẹn, không chứng minh code vô hại.
+17.12 Language-Based Protection | 690 | Quyền trong một process, app-defined operations.
+17.12.1 Compiler-Based Enforcement | 691 | Khai báo, type, phân quyền và thứ tự; static/runtime; security/flexibility/efficiency; seal/unseal.
+17.12.2 Run-Time-Based Enforcement—Protection in Java | 694 | Class domains, policy, stack inspection, doPrivileged có kiểm tra quyền, type safety; ví dụ proxy lucent trong sách; bối cảnh Java2018.
+17.13 Summary | 696 | Need-to-know→domain→matrix→representation→revocation→nhiều lớp.
+
+Ghi chú: 16.4.1.1–16.4.1.4 có trong nội dung trang 639–644 nhưng
+không có trong bookmark. Mỗi mục sẽ có tiêu đề riêng trong bài.
+
+KẾT QUẢ RÀ NỘI DUNG VÀ CÁCH GIẢNG (HAI LƯỢT RIÊNG)
+
+A. Rà kiến thức sau bản thảo
+- Đã đối chiếu nội dung của từng hàng ở bảng trên với PDF: 59 mục trong
+  get_toc() + 4 mục trong trang = 63 tiêu đề có số, đúng tên/thứ tự.
+  Anchor trong HTML là muc-16-1 ... muc-17-13, với dấu chấm đổi thành
+  dấu gạch ngang; h4 cũng giữ từng số đầy đủ, kể cả 16.4.1.1–16.4.1.4.
+- Không chỉ kiểm tra tiêu đề: đã rà các cặp dễ bị gộp mất nghĩa như
+  malware/code injection; virus/worm; hash/MAC/signature; authentication/
+  authorization; owner/control; copy/limited copy/transfer; ACL/capability;
+  DAC/MAC; compiler/run-time enforcement. Mỗi nhóm có giải thích cơ chế
+  và điều kiện riêng trong phần đọc chính.
+- Đã bổ sung biến thể bảng khóa và nhiều khóa cho thu hồi chọn lọc;
+  không bỏ qua reacquisition, back-pointers, indirection hay keys.
+- Kiểm lại RSA bằng số dư: 69→62→69 và 12→38→12, e5 d29 N91;
+  5*29 mod72=1. Kiểm tra độc lập mọi dòng lũy thừa với số nguyên BigInt.
+- Ví dụ mật khẩu 4 ký tự/10000 trong sách được làm rõ là 4 chữ số;
+  trung bình chính xác 5000,5 lượt không lặp, xấp xỉ 5 giây ở 1ms/lượt.
+- Hash trùng không được mô tả như chứng minh toán học hai đầu vào bằng
+  nhau; vẫn có collision. Hash không đảo trực tiếp vẫn bị đoán offline.
+- Salt không cần bí mật và không ngăn đoán một tài khoản; salt chung
+  vẫn cho dùng chung kết quả. Mô hình luôn thử hết 4 ứng viên, không
+  trộn số lượt dừng sớm với số lượt kiểm hết danh sách.
+- IDS dùng 20 BẢN GHI xấu, không phải 20 vụ: TP16/FN4, FP99,998,
+  tổng115,998, precision13,79% ở 80%/0,01%. Ở 80%/0,001%:
+  FP9,9998, tổng25,9998, precision61,54%. 100%/0,01%→16,67%;
+  100%/0,001%→66,67%. Các số lẻ là kỳ vọng; UI giữ 4 chữ số thập phân
+  khi cần, không biến 0,001% thành 0%.
+- Quyền read* chỉ truyền trong một cột; owner quản lý cột, control chỉ
+  bỏ quyền hàng. Bản sao nội dung khác truyền quyền; thu hồi không thu
+  ngược dữ liệu đã đọc. Chuyển miền không hợp quyền hai hàng.
+- ACL thay đổi không được khẳng định tự vô hiệu mọi descriptor thực.
+  Mô hình tách đường cấp thẻ và đường dùng; ghi rõ phạm vi kết luận.
+- Đối chiếu bổ sung chính thống, ghi rõ trong bài: RFC5246 cho Random
+  4+28 byte, PreMasterSecret RSA 2+46 byte; Java SE8 AccessController
+  kiểm quyền của khung privileged trước khi dừng; Linux seccomp không
+  giải tham chiếu con trỏ; Linux capabilities(7) phân biệt effective và
+  permitted. Không trình bày TLS/Java/Windows 2018 như mọi bản hiện nay.
+- Lời giải 16 câu, bảng tổng kết, hình, dữ liệu JS và phần giảng đã được
+  rà cùng giả định. Ví dụ sách và ví dụ tự dựng được đánh dấu riêng.
+
+B. Rà cách giảng sau lượt A
+- Đối chiếu mạch đặt vấn đề/giải thích/ví dụ của Buổi1–3, đặc biệt
+  system call, so sánh lịch và monitor: cho thấy nhu cầu trước tên gọi,
+  giải thích thao tác trung gian rồi mới dùng bảng tổng hợp.
+- Mở buổi nêu câu hỏi toàn cảnh, nhắc §13.1.2/13.4/15.4 của Buổi6,
+  rồi mới giới thiệu cổng nộp bài của An, Bình và cô Lan.
+- Từng chương có đoạn dẫn. Luồng security→mật mã→danh tính→quyền
+  được nối bằng câu hỏi chưa được cơ chế trước giải quyết.
+- Các bước RSA, salt, IDS, switch/copy/owner/control và thu hồi có đủ
+  trạng thái để tự làm lại trên giấy. Các lựa chọn dùng cùng dữ liệu.
+- Đã tách các lớp nghĩa: tài khoản root/user mode; bảo mật/toàn vẹn;
+  biết địa chỉ/biết danh tính; nhận dữ liệu/chấp nhận dữ liệu; số vụ/
+  số bản ghi; byte đã chép/byte vượt biên; cấp mới/dùng thẻ đã cấp.
+- Các chi tiết OS thật nằm trong 15 details.deep, đều có phần giảng
+  cốt lõi ngay trước và tiêu đề “Đọc thêm · …”. Không cần mở các khung
+  hay chạy JS để theo mạch chính.
+- Thêm định nghĩa decryption/block cipher/stream cipher/brute force/
+  limited copy/transfer đúng mẫu dfn + span.en; glossary cuối cùng có
+  119 khái niệm, gộp tên đồng nghĩa và viết tắt, xếp theo tiếng Anh.
+- Hai nghĩa MAC được giữ thành hai khái niệm khác nhau. Glossary dẫn
+  đúng nơi giảng. 16 bài tập có lời giải theo bước, có câu đổi giả định.
+- Có 122 đoạn trực tiếp dưới section (trừ nguồn): 120 đoạn 70–130 từ,
+  2 đoạn ngắn để chuyển ý. Không đoạn p nào vượt 160 từ (đếm khoảng
+  trắng). Không dùng số lượng thuật ngữ thay phần giải thích cơ chế.
+
+GIẢ ĐỊNH VÀ KẾT QUẢ CỦA 8 MÔ PHỎNG
+1. Overflow (3 lựa chọn): khung20 byte, buffer[0..7], padding[8..11],
+   cờ[12..15], return[16..19]. Đầu vào6/14/20 đã gồm NUL → vượt0/6/12.
+   Chỉ tô phạm vi ghi, không thực thi shellcode, không mô phỏng compiler.
+2. RSA (2): N91, e5, d29; m69 hoặc12. Hiển thị số dư ở từng bình phương
+   và từng phần mũ được nhân; không padding, không dùng như mã mật thật.
+3. TLS (3): phiên hợp lệ/tên chứng thư sai/dữ liệu bị sửa. Nhánh sai tên
+   dừng trước pms; nhánh dữ liệu sửa có khóa hai đầu nhưng không giao bài.
+   Chỉ bốn trao đổi lược giảng và các bước tính cục bộ; bỏ chi tiết wire,
+   Finished và triển khai mật mã thực; không phải mô phỏng TLS1.3.
+4. Salt (3): cùng mật khẩu sen, [meo,sen,lua,may], luôn tính hết danh
+   sách. Không salt/salt chung4 phép; riêng8 phép. H là ký hiệu, không
+   chạy hash. Đếm phép băm, không đếm số so sánh hay thời gian thực.
+5. IDS (2x2): phát hiện80/100%, báo giả0,01/0,001%; 1e6 bản ghi,
+   bad20/good999980. Bốn ô được tạo theo từng bước; TP+FN20 và FP+TN999980.
+6. Matrix (6): 3 hàng DAn/DLan/DBình; 4 cột F/G/DAn/DLan. Bỏ cột DBình
+   vì không xét chuyển miền tới Bình. Mọi nhánh cùng trạng thái đầu.
+   Switch: ghi G bị từ chối trước, được sau. Full copy: Bình truyền tiếp
+   được read*. Limited: Bình chỉ read, không truyền. Transfer: Lan chỉ
+   còn owner trên F, thử đọc bị từ chối. Owner: thêm write F cho An,
+   không cấp G. Control: rút read và switch khỏi hàng An.
+7. Revoke (3): An/Bình đã giữ thẻ; ACL chỉ tra khi cấp. Chỉ đổi ACL→
+   thẻ cũ cả hai còn dùng. Đổi thế hệ7→8→cả hai mất hiệu lực→cấp lại
+   An8→An được/Bình bị chặn. Mục A/B riêng→vô hiệu B chỉ chặn Bình.
+8. Stack (3): mới nhất ở trên; một quyền proxy cố định, không context
+   kế thừa/native/privileged hạn chế thêm. Direct→chặn applet;
+   thư viện có quyền+privileged→cho; thiếu quyền+privileged→chặn thư viện.
+
+KIỂM THỬ CỤC BỘ THỰC TẾ
+- Chrome thật qua Playwright1.63.0, executable:
+  C:/Program Files/Google/Chrome/Application/chrome.exe (headless).
+- node --check assets/buoi-7.js: PASS.
+- Logic độc lập: 27 tổ hợp, 160 snapshot, xác minh số học và kết quả cuối,
+  không NaN/undefined, snapshot đầu không bị thay khi trạng thái sau đổi:
+  PASS. RSA đối chiếu BigInt; IDS kiểm tổng từng hàng; matrix/revoke/stack
+  kiểm riêng trạng thái và quyền, không chỉ tìm chuỗi cuối trên giao diện.
+- HTML parser kiểm cân bằng ba trang mới/sửa: PASS. Quét cả 8 trang HTML
+  trong repo: không ID trùng, không anchor nội bộ hoặc tài nguyên cục bộ
+  hỏng. 63 heading khớp số/tên/thứ tự PDF; 16 quiz, 119 glossary row,
+  8 predict ngay trước 8 lab; không còn placeholder: PASS.
+- Chrome 1280 sáng/tối, 390 sáng/tối: MỖI cấu hình27 tổ hợp,133 trạng
+  thái sau bước đầu (160 gồm trạng thái bắt đầu); tổng108 tổ hợp giao
+  diện,532 bước trung gian. 2659 assertions trong lượt cuối: PASS.
+- Mỗi tổ hợp: next thay đổi; prev về đúng snapshot; reset về đầu; đi tay
+  qua mọi trạng thái; tự phát tới cuối khớp kết quả đi tay; pause giữ
+  nguyên; resume tiếp; play ở cuối phát lại; đổi lựa chọn khi đang phát
+  dừng timer và về đầu; timer cũ không chạy lẫn vào tình huống mới: PASS.
+- Chỉ một lab phát cùng lúc; phát lab mới dừng lab cũ: PASS.
+- Console errors0; page/JavaScript errors0; response tài nguyên cục bộ
+  >=400:0. Không cuộn ngang toàn trang ở mọi bước và khi mở TẤT CẢ
+  details, cả1280 và390: PASS. Trang chủ cũng không tràn ngang.
+- Menu390 mở/đóng, Escape, chọn mục rồi đóng overlay/đi đúng anchor;
+  nút theme đảo rồi trả lại theme; nút in gọi print: PASS.
+- beforeprint mở details, dùng theme sáng, ẩn lab; afterprint trả theme
+  và trạng thái mở ban đầu: PASS. Bản in thử27 trang giữ glossary và
+  lời giải; đã render/xem các trang đại diện, không cắt bảng/mất chữ.
+  Qua ảnh đã phát hiện nhan đề Textbook Reference bị tách khỏi dòng
+  tiếng Việt; thêm break-inside:avoid cho h2/h3/h4 trong CSS in riêng
+  Buổi7, in/render lại và kiểm nhan đề nằm trọn một trang: PASS.
+- Kiểm bổ sung sau mount có99 ID, không trùng; ở390 đã thật sự cuộn
+  tới mép phải9 khung hình/bảng rộng, có ảnh phần bên phải. Không chỉ
+  kiểm scrollWidth của toàn trang: PASS.
+- Tắt JS ở390: vẫn có21 mục h3 hai chương,16 câu bài tập và8 hướng dẫn
+  noscript; không tràn ngang. Phần đọc không phụ thuộc tương tác: PASS.
+- Chụp96 PNG ngoài repo: mỗi1280/390 x sáng/tối có24 ảnh gồm hero,
+  3 hình mới,8 lab ở giữa/cuối và4 nhánh thay thế. Đã mở xem8 contact
+  sheet cùng ảnh gốc đại diện, kiểm chữ, màu, trạng thái và khung cuộn.
+  Đã sửa: giữ số lẻ IDS9,9998/25,9998; nhãn0,001%; thêm chỉ dẫn kéo
+  bảng trong khung ở390 và tabindex cho vùng bảng. Lượt cuối chụp lại.
+- Đã cập nhật pager Buổi6→7; Buổi7→6 và lộ trình8 ở trang chủ (chưa
+  tạo link tới buoi-8.html vì chưa có trang); thẻ Buổi7; README7 buổi.
+- git diff --check: PASS. Chỉ7 tệp trong phạm vi bài. PDF vẫn bị
+  .gitignore chặn, git ls-files '*.pdf' rỗng. Bản trích, script kiểm tra,
+  ảnh và PDF in thử đều ở thư mục tạm ngoài repo, không stage/commit.
+
+XÁC MINH SAU PUSH
+Sẽ bổ sung kết quả triển khai và chạy trang công khai sau commit nội dung.

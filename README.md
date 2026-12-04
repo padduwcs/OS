@@ -1,6 +1,6 @@
 # OS · Hệ điều hành
 
-Bài giảng Hệ điều hành bằng tiếng Việt cho người mới bắt đầu, bám theo *Operating System Concepts*, 10th Edition (Silberschatz, Galvin, Gagne, 2018). Lộ trình gồm 9 buổi; sáu buổi hiện có bao quát Chapter 1–15.
+Bài giảng Hệ điều hành bằng tiếng Việt cho người mới bắt đầu, bám theo *Operating System Concepts*, 10th Edition (Silberschatz, Galvin, Gagne, 2018). Lộ trình gồm 9 buổi; bảy buổi hiện có bao quát Chapter 1–17.
 
 | Buổi | Chương | Nội dung |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Bài giảng Hệ điều hành bằng tiếng Việt cho người mới bắt �
 | [4](https://padduwcs.github.io/OS/buoi-4.html) | Chapter 9–10 | Main Memory & Virtual Memory |
 | [5](https://padduwcs.github.io/OS/buoi-5.html) | Chapter 11–12 | Mass-Storage Structure & I/O Systems |
 | [6](https://padduwcs.github.io/OS/buoi-6.html) | Chapter 13–15 | File-System Interface, Implementation & Internals |
-| 7 | Chapter 16–17 | Security & Protection |
+| [7](https://padduwcs.github.io/OS/buoi-7.html) | Chapter 16–17 | Security & Protection |
 | 8 | Chapter 18–19 | Virtual Machines, Networks & Distributed Systems |
 | 9 | Chapter 20–21 | The Linux System & Windows 10 |
 
@@ -21,6 +21,8 @@ Buổi 4 có 8 mô phỏng, 16 bài tập có lời giải và 99 thuật ngữ.
 Buổi 5 có 6 mô phỏng, 21 bài tập có lời giải và 130 thuật ngữ. Phần RAID lần theo từng lượt đọc/ghi để cập nhật parity; phần I/O phân biệt trạng thái luồng, yêu cầu đang giữ và số byte thực nhận. [Bảng đối chiếu và kết quả kiểm tra Buổi 5](docs/buoi-5-audit.txt) ghi 64 mục/tiểu mục của Chapter 11–12 cùng phạm vi các ví dụ.
 
 Buổi 6 có 8 mô phỏng, 17 bài tập có lời giải và 102 thuật ngữ. Phần cấp phát đi từ liên tục tới liên kết, FAT và chỉ mục; phần quản lý chỗ trống có ví dụ cùng mô phỏng chuyển nhóm trong grouping. [Bảng đối chiếu giáo trình và kết quả kiểm tra](docs/buoi-6-audit.txt) ghi chi tiết 74 mục/tiểu mục của Chapter 13–15 cùng các giả định của mô phỏng.
+
+Buổi 7 có 8 mô phỏng, 16 bài tập có lời giải và 119 thuật ngữ. Bài giảng đi từ cổng nộp bài tới mật mã, xác thực và kiểm soát quyền; phân biệt bản ghi cảnh báo với số vụ xâm nhập, ACL khi cấp quyền với thẻ đã cấp, và quyền đọc với quyền truyền quyền. [Bảng đối chiếu giáo trình và kết quả kiểm tra Buổi 7](docs/buoi-7-audit.txt) ghi 63 mục/tiểu mục Chapter 16–17, bao gồm bốn mục nhỏ không có trong bookmark.
 
 Trang dùng HTML, CSS và JavaScript thuần. Để xem bản cục bộ, mở `index.html` trong trình duyệt. GitHub Pages phục vụ các tệp ở thư mục gốc nhánh `main`. Giao diện dựa trên [CSAI](https://github.com/padduwcs/CSAI).
 
