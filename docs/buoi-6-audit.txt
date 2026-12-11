@@ -209,3 +209,6 @@ Mỗi dòng: tên gốc | trang in | trang PDF | liên kết trong repository.
 15.8.4 Path-Name Translation | 614 | 747 | ../buoi-6.html#nfs-path
 15.8.5 Remote Operations | 615 | 748 | ../buoi-6.html#nfs-remote
 15.9 Summary | 615 | 748 | ../buoi-6.html#tong-ket-15
+
+- 2026-12-12 · Rà soát văn phong: thêm hộp Điều cần nhớ cho Chapter 13, 14, 15; bỏ 16 câu
+  dẫn "sách…" trong lời giảng.

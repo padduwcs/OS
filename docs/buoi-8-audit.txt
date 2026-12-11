@@ -261,3 +261,8 @@ GIỚI HẠN VÀ PHẦN ĐÁNG XEM LẠI KHI GIẢNG
   theo mô hình sách; §19.3.4.2:byte đã tới khác ACK đã về; §19.8.3–19.8.4:
   commit bản chính khác vô hiệu cache và ngữ nghĩa mỗi chính sách.
 - Không còn mục thiếu trong bảng71 hàng hoặc lỗi kiểm thử chưa xử lý.
+
+- 2026-12-12 · Rà soát văn phong: viết lại lời giảng Ch 18–19 theo mạch vấn đề → cơ chế → ví dụ;
+  bỏ các câu dẫn "sách…" và câu rào đón; chuyển lịch sử ảo hóa, hypervisor phân
+  vùng, CFS/PFS vào Đọc thêm; thêm ba bảng so sánh và hộp Điều cần nhớ cho
+  Chapter 18, 19; sửa tham chiếu Buổi 8 → Buổi 7. Số liệu mô phỏng giữ nguyên.

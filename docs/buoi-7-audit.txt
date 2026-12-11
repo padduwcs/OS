@@ -252,3 +252,7 @@ XÁC MINH SAU PUSH
   cân bằng HTML,99 ID sau mount; in27 trang và nhan đề tham chiếu không
   bị tách: PASS. Commit bổ sung ghi kết quả thực tế này, không đưa PDF,
   ảnh hay dữ liệu trích vào repo.
+
+- 2026-12-12 · Rà soát văn phong: bỏ câu dẫn "sách…" và câu rào đón trong lời giảng; viết lại
+  các khung TLS và Java; thêm hộp Điều cần nhớ cho Chapter 16, 17; liên kết
+  sang Buổi 8.

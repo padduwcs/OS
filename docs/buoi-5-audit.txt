@@ -162,3 +162,6 @@ Mỗi dòng: tiêu đề | trang in | trang PDF | vị trí trong bài.
 12.6 STREAMS | 519 | 647 | ../buoi-5.html#streams
 12.7 Performance | 521 | 649 | ../buoi-5.html#hieu-nang
 12.8 Summary | 524 | 652 | ../buoi-5.html#tong-ket-12
+
+- 2026-12-12 · Rà soát văn phong: tách 23 đoạn dài hơn 120 từ tại chỗ chuyển ý; bỏ 28 câu
+  dẫn "giáo trình…" trong lời giảng.

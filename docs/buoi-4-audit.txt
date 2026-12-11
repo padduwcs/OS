@@ -197,3 +197,6 @@ Mỗi dòng: tiêu đề | trang in | trang PDF | vị trí trong bài.
 10.10.2 Windows | 437 | 549 | ../buoi-4.html#vi-du-windows
 10.10.3 Solaris | 438 | 550 | ../buoi-4.html#vi-du-solaris
 10.11 Summary | 440 | 552 | ../buoi-4.html#tong-ket-10
+
+- 2026-12-12 · Rà soát văn phong: viết lại câu mở §10.2 và câu kết về lỗi trang; bỏ 28 câu
+  dẫn "sách/giáo trình…" trong lời giảng.
