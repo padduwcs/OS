@@ -12,21 +12,26 @@ const flow = (items,k)=>'<div class="flow">'+items.map((s,i)=>'<span class="cell
 const go = (i,s)=>'<a class="go" href="#'+keys[i]+'">'+s+' →</a>';
 const question = ([,,,,q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>';
 function home(){
-  return `<small>Phòng thực hành / 04 lab</small><h1>Một lệnh, bốn góc nhìn</h1>
-  <p class="lead">Hãy bắt đầu với một thư mục có hai tệp cùng tên. Bạn muốn tìm cả hai và chỉ in những dòng chứa hello. Một lệnh ngắn sẽ đưa ta từ cách shell chạy chương trình đến cách CPU bảo vệ bộ nhớ.</p>
-  ${pre("find . b -exec grep hello")}
-  ${flow(["find duyệt cây","grep gọi open","dịch địa chỉ","fork chia sẻ trang"])}
-  <p>Đây là bốn góc nhìn. Theo thời gian, find phải fork trước khi con chạy grep. Ta để cơ chế bộ nhớ của fork đến cuối vì cần hiểu bảng trang trước.</p>
-  <h2>Chuẩn bị lần đầu</h2>
-  <div class="box"><b>Phân biệt hai cửa sổ lệnh</b>
-  <p>Trên Windows, dùng Linux hoặc WSL có Git, Make, trình biên dịch RISC-V và QEMU. Mở thư mục có Makefile của đúng lab. Ví dụ với Lab 2 trên WSL, chạy từng dòng sau.</p>
+  return `<small>Hệ điều hành · xv6</small><h1>Thực hành Lab 1–4</h1>
+  <p class="lead">Giả sử bạn có hai tệp cùng tên <code>b</code>, một tệp nằm trong thư mục <code>a</code>, tệp kia nằm trong <code>c</code>. Bạn nhớ có lần mình viết chữ <code>hello</code> vào một trong hai tệp, nhưng quên mất là tệp nào.</p>
+  ${pre("$ find . b -exec grep hello\nhello")}
+  <p>Lệnh chạy được, nhưng nhìn kết quả thì vẫn chưa biết chữ <code>hello</code> nằm ở đâu. Vì sao?</p>
+  <details><summary>Xem thử find đã gọi grep thế nào</summary>
+  <p>Mỗi lần gặp một tệp tên <code>b</code>, <code>find</code> lại chạy <code>grep</code> với đúng một đường dẫn. Nếu tệp đầu chứa <code>hello</code> còn tệp sau chứa <code>bye</code>, chạy riêng từng lệnh sẽ thấy ngay chuyện gì xảy ra.</p>
+  ${pre("$ grep hello ./a/b\nhello\n$ grep hello ./c/b\n$")}
+  <p>Trong xv6, <code>grep</code> chỉ in dòng khớp. Lúc chạy cả hai lượt, bạn vẫn chỉ thấy một dòng. Muốn biết đường dẫn, bạn có thể chạy <code>find . b</code> trước rồi kiểm tra từng tệp như trên.</p></details>
+  <p>Lab 1 giải thích cách <code>find</code> chạy được hai lượt <code>grep</code>. Đến Lab 2 và 3, ta sẽ xem chuyện gì xảy ra khi <code>grep</code> nhờ hệ điều hành mở tệp và đọc dữ liệu vào bộ nhớ. Lab 4 quay lại thời điểm <code>find</code> vừa tạo tiến trình con. Liệu lúc ấy có cần chép toàn bộ bộ nhớ của cha cho con?</p>
+  <details><summary>Lần đầu chạy xv6 trên Windows</summary>
+  <p>Máy cần có WSL với Git, Make, trình biên dịch RISC-V và QEMU. Ví dụ, để chạy Lab 2 trong Ubuntu, mở terminal và gõ lần lượt các lệnh sau.</p>
   ${pre("cd /mnt/d/HK1_2627/OS/Lab2/OS-Project-XV6\ngit branch --show-current\nmake qemu")}
-  <p>Khi thấy <code>init: starting sh</code> và dấu $, bạn đang ở shell xv6. Thử <code>ls</code>. Gõ lệnh trong mục Chạy thử tại đây. Để thoát QEMU, nhấn Ctrl+A rồi X. Quay về Linux để chạy <code>make grade</code> nếu có mục tiêu này.</p>
-  <p>Trang web mô phỏng bằng dữ liệu mẫu. Chạy mã thật trong QEMU để đối chiếu. Đường dẫn bên dưới tính từ thư mục OS. Các đoạn trích ngắn và mô hình minh họa đi kèm tên hàm để bạn mở cả ngữ cảnh.</p></div>
-  <h2>Ôn trong sáu buổi</h2><p>Mỗi buổi đầu dành 10 phút dự đoán, 20 phút lần theo mã, 15 phút chạy một ca đúng và một ca biên, 5 phút giải thích khi đã đóng tài liệu. Nếu mới học C, chia mỗi buổi thành hai lượt, bắt đầu bằng việc vẽ lại con trỏ và mảng.</p>
-  ${labs.map((l,i)=>`<article><small>Buổi 0${i+1} · ${l.topics.length} mục</small><h3><a href="#lab${i+1}">${l.title}</a></h3><p>${l.intro}</p></article>`).join("")}
-  <p><b>Buổi 5</b> · Vẽ lại toàn bộ đường đi của lệnh đầu trang từ trí nhớ. Chọn hai hàm khó nhất, tự viết giả mã rồi mở bản cũ kiểm tra từng nhánh lỗi.</p>
-  <p><b>Buổi 6</b> · Sau 48 giờ, bốc câu hỏi và nói trong 60–90 giây. Một tuần sau thử lại các câu từng bí. Chỉ đánh dấu khi tự nêu được cơ chế, vị trí mã và một phép thử.</p>${go(1,"Vào Lab 1")}`;
+  <p>Dòng thứ hai cho biết bạn đang ở nhánh nào. Với Lab 2, kết quả cần là <code>syscall</code>. Nếu đang ở nhánh khác, mở mục <b>Chạy QEMU</b> trong bài để tạo bản riêng.</p>
+  <p>Khi thấy <code>init: starting sh</code> và dấu <code>$</code>, bạn đã vào xv6. Gõ <code>ls</code> để xem các chương trình có sẵn. Để về lại Ubuntu, nhấn Ctrl+A, thả ra rồi nhấn X.</p>
+  <p>Các ví dụ tương tác trên web dùng dữ liệu mẫu. Muốn xem chính chương trình của mình in ra gì, bạn chạy lệnh trong xv6. Đường dẫn đến mã nguồn trong bài tính từ thư mục OS.</p></details>
+  <h2>Chọn bài để ôn</h2>
+  ${labs.map((l,i)=>`<article><small>Lab ${i+1}</small><h3><a href="#lab${i+1}">${l.title}</a></h3><p>${l.intro}</p></article>`).join("")}
+  <h2>Nếu còn sáu buổi trước khi vấn đáp</h2>
+  <p>Bốn buổi đầu, mỗi buổi ôn một lab. Với bài đã từng làm, thử đoán kết quả trước khi mở code. Chẳng hạn, nếu bỏ <code>wait</code> thì <code>find</code> còn tìm được tệp thứ hai không? Chỗ nào bạn chưa giải thích được thì mở đúng hàm đó ra đọc.</p>
+  <p>Buổi thứ năm, tự vẽ lại những gì xảy ra từ lúc gõ lệnh đầu trang đến khi thấy chữ <code>hello</code>. Buổi cuối, vào <a href="#review">phần vấn đáp</a>, thử trả lời thành tiếng rồi mới xem gợi ý. Nếu nhớ tên hàm nhưng chưa kể được nó làm gì, lấy một ví dụ có số liệu cụ thể rồi thử lại.</p>${go(1,"Bắt đầu với Lab 1")}`;
 }
 function hostCommands(i){
  const root="/mnt/d/HK1_2627/OS/Lab"+(i+1);
@@ -45,39 +50,39 @@ function lesson(i){
  const l=labs[i],g=guides[i];
  const jump=(id,text)=>`<a href="#lab${i+1}/${id}">${text}</a>`;
  return `<small>Thực hành / Lab 0${i+1}</small><h1>${l.title}</h1><p class="lead">${l.intro}</p>
- <div class="toc" id="contents"><b>Ôn theo mục</b>
- ${jump("intro","Nền tảng")}${jump("steps","Mô phỏng")}${jump("experiment","Thử dữ liệu")}
+ <div class="toc" id="contents"><b>Trong bài này</b>
+ ${jump("intro","Nền tảng")}${jump("steps","Mô phỏng")}${jump("experiment","Thử trên web")}
  ${l.topics.map(([title],j)=>jump("part"+j,title.split(" · ")[0]==="Tự làm"?title.split(" · ")[1]:title.split(" · ")[0])).join("")}
- ${jump("run","Chạy QEMU")}${jump("cases","Tự kiểm")}</div>
+ ${jump("run","Chạy QEMU")}${jump("cases","Câu hỏi")}</div>
  <h2 id="intro">Trước khi đọc mã</h2><p>${g.start}</p><p>${g.terms}</p>
  <dl>${g.diagram.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
- <h2>Mở mã từ đâu?</h2><code class="path">${l.root}</code>${flow(l.map.split(" → "))}<p>${l.guide}</p>
- <p><b>Tự lần theo mã</b> · ${g.task}</p>
+ <h2>Nên đọc file nào trước?</h2><code class="path">${l.root}</code>${flow(l.map.split(" → "))}<p>${l.guide}</p>
+ <p>${g.task}</p>
  <section class="box sim" id="steps"><small>Mô phỏng từng bước</small><h3>${l.trace[0]}</h3><div id="scene" aria-live="polite"></div>
  <button id="prev">← Trước</button> <button id="next">Bước tiếp →</button></section>
  <section class="box" id="experiment"></section>
- <h2>Đọc mã và tự kiểm</h2>
- ${topics.filter(x=>x.i===i).map(({t,j,id})=>`<article id="part${j}"><small>0${i+1} / 0${j+1}</small>　${jump("contents","↑ Mục lục")}<h3>${t[0]}</h3><code class="path">${t[1]}</code><p>${t[2]}</p>${pre(t[3])}<p><b>Thử ngay</b> · ${t[4]}</p>${question(t)}
- <label><input type="checkbox" value="${id}" ${done.has(id)?"checked":""}> Tôi giải thích được và biết cách kiểm tra</label></article>`).join("")}
+ <h2>Đọc từng phần trong code</h2>
+ ${topics.filter(x=>x.i===i).map(({t,j,id})=>`<article id="part${j}"><small>0${i+1} / 0${j+1}</small>　${jump("contents","↑ Mục lục")}<h3>${t[0]}</h3><code class="path">${t[1]}</code><p>${t[2]}</p>${pre(t[3])}<p>${t[4]}</p>${question(t)}
+ <label><input type="checkbox" value="${id}" ${done.has(id)?"checked":""}> Đã ôn phần này</label></article>`).join("")}
  <h2 id="run">Chạy thử trong xv6</h2>${hostCommands(i)}
  <p>Gõ từng dòng sau ở dấu $ của xv6. ${i===3?"Thoát QEMU của traps trước khi khởi động bản cow.":""}</p>
  ${i===3?"<b>Nhánh traps</b>"+pre("bttest\nalarmtest")+"<b>Nhánh cow</b>"+pre("cowtest\nusertests -q"):pre(l.run)}
- <details><summary>Đối chiếu với lần chạy QEMU trên bản sao</summary>${pre(g.evidence)}<p>${g.explain}</p><p>${l.check}</p></details>
- <h2 id="cases">Nếu thay một điều kiện thì sao?</h2>
+ <details><summary>Xem kết quả chạy trên QEMU</summary>${pre(g.evidence)}<p>${g.explain}</p><p>${l.check}</p></details>
+ <h2 id="cases">Câu hỏi ôn tập</h2>
  ${g.cases.map(([q,answers],j)=>`<div class="box quiz" data-index="${j}"><h3>${q}</h3>${answers.map((a,k)=>`<button value="${k}">${a}</button>`).join("")}<p role="status"></p></div>`).join("")}
- <article><small>Đóng mã nguồn · Tự trình bày</small><h3>${g.rebuild[0]}</h3><p>${g.rebuild[1]}</p><details><summary>Kiểm tra lập luận</summary><p>${g.rebuild[2]}</p></details></article>
+ <article><small>Luyện vấn đáp</small><h3>${g.rebuild[0]}</h3><p>${g.rebuild[1]}</p><details><summary>Gợi ý trả lời</summary><p>${g.rebuild[2]}</p></details></article>
  ${jump("contents","↑ Trở lại mục lục")}
  <p class="lead">${l.next}</p>${go(i+2,i===3?"Luyện vấn đáp":"Sang Lab "+(i+2))}`;
 }
 function review(){
- return `<small>Ôn không nhìn tài liệu</small><h1>Đến lượt bạn giải thích</h1>
- <p>Với mỗi câu, nêu điều kiện ban đầu, hàm quyết định kết quả và một ví dụ nếu thay đổi điều kiện. Nói xong hãy mở gợi ý.</p>
+ return `<small>Lab 1–4</small><h1>Luyện vấn đáp</h1>
+ <p>Thử trả lời như khi thầy cô hỏi trực tiếp. Nếu câu trả lời chỉ có tên hàm, bạn có thể nói thêm một câu về dữ liệu mà hàm đó đọc hoặc thay đổi.</p>
  <button id="pick">Bốc câu hỏi</button><div id="card" aria-live="polite"></div>
- <h2>Câu hỏi nối bốn lab</h2>
+ <h2>Câu hỏi tổng hợp</h2>
  ${question([,,,,"find tạo con rồi chạy grep. Phần nào được giữ, phần nào thay đổi?","fork tạo PID mới và bảng trang riêng. Trong bản cow, nhiều khung được chia sẻ ban đầu. exec giữ PID con nhưng thay ảnh chương trình. Trong bản syscall, chính sách sandbox theo tiến trình vẫn còn. Đây là so sánh các nhánh học riêng."])}
  ${question([,,,,"read(fd, buf, n) có thể liên quan COW dù user chưa ghi buf không?","Có. fd là đầu vào của tiện ích. ecall đưa yêu cầu vào kernel. buf là VA cần dịch qua bảng trang. Khi copyout trả dữ liệu vào buf của con, phải đảm bảo không sửa khung đang được chia sẻ với cha."])}
  ${question([,,,,"Cùng vào usertrap, vì sao epc có ba cách xử lý?","ecall đã được phục vụ nên đi tiếp. Timer cần giữ điểm bị ngắt để quay lại sau handler. Lệnh ghi COW chưa xong nên sau khi sửa ánh xạ phải chạy lại."])}
- <h2>Ngân hàng câu hỏi</h2>${labs.map((l,i)=>`<h3><a href="#lab${i+1}">Lab ${i+1} · ${l.title}</a></h3>${l.topics.map(question).join("")}`).join("")}`;
+ <h2>Ôn theo từng lab</h2>${labs.map((l,i)=>`<h3><a href="#lab${i+1}">Lab ${i+1} · ${l.title}</a></h3>${l.topics.map(question).join("")}`).join("")}`;
 }
 let current;
 function render(){

@@ -1,7 +1,7 @@
 // Các mô hình nhỏ chạy độc lập với mã xv6.
 const experiments=[
  box=>{
-  box.innerHTML=`<h3>Nếu read cắt đôi một số?</h3><p>Thử thay dữ liệu và kéo thanh để đổi số byte mỗi lần đọc. Dùng ký tự ASCII. Đoán dòng in trước khi kéo.</p>
+  box.innerHTML=`<h3>Điều gì xảy ra nếu phải đọc hai lần mới đủ một số?</h3><p>Thử thay dữ liệu và kéo thanh để đổi số byte mỗi lần đọc. Với chuỗi mẫu, thử kéo thanh về 1 byte. Mỗi lần đọc chỉ được một ký tự, nhưng kết quả cuối cùng có thay đổi không?</p>
   <label>Dữ liệu <input type="text" maxlength="60" value="0012,5x,000,15"></label>
   <label>Kích thước khối <input type="range" min="1" max="12" value="3"></label><output></output>`;
   const [data,size]=box.querySelectorAll("input");
@@ -27,7 +27,7 @@ const experiments=[
   box.oninput=draw;draw();
  },
  box=>{
-  box.innerHTML=`<h3>Quyết định trước khi mở tệp</h3><p>Giả sử cat đã chạy, chỉ xét một lần gọi open. Đổi đường dẫn và ngoại lệ để tìm trường hợp hai chuỗi trông gần giống nhưng có kết quả khác nhau.</p>
+  box.innerHTML=`<h3>Khi nào cat mở được README?</h3><p>Giả sử cat đã chạy, chỉ xét một lần gọi open. Đổi đường dẫn và ngoại lệ để tìm trường hợp hai chuỗi trông gần giống nhưng có kết quả khác nhau.</p>
   <label><input type="checkbox" checked> Bật bit 15</label>
   <label>Ngoại lệ <select><option>-</option><option>README</option></select></label>
   <label>Tệp cần mở <select><option>README</option><option>./README</option><option>x</option></select></label><output></output>`;
@@ -40,7 +40,7 @@ const experiments=[
   box.oninput=draw;draw();
  },
  box=>{
-  box.innerHTML=`<h3>Đọc bitmap của pgaccess</h3><p>Chạm trang bằng cách đánh dấu. Dự đoán mask rồi thu kết quả hai lần liên tiếp. Mô hình dùng 8 trang, đánh số từ 0.</p>
+  box.innerHTML=`<h3>Đọc bitmap của pgaccess</h3><p>Mỗi ô tương ứng với một trang mà chương trình đã truy cập. Chọn vài trang rồi gọi pgaccess hai lần liên tiếp. Vì sao lần thứ hai lại trả về 0?</p>
   ${Array.from({length:8},(_,i)=>`<label><input type="checkbox" ${i===1||i===2?"checked":""}> ${i}</label>`).join("")}
   <p><button>Gọi pgaccess</button></p><output>Chưa lấy mẫu</output>`;
   box.querySelector("button").onclick=()=>{
@@ -50,7 +50,7 @@ const experiments=[
   };
  },
  box=>{
-  box.innerHTML=`<h3>Ai ghi trước sau fork?</h3><p>Chọn bên ghi trước, sau đó cho bên còn lại ghi. Theo dõi số lần sao chép cả trang. Mỗi lần ghi tăng giá trị của bên đó thêm 1.</p>
+  box.innerHTML=`<h3>Ai ghi trước sau fork?</h3><p>Ban đầu cả cha và con đều đọc được số 7. Bấm “Con ghi” để tăng giá trị trong bộ nhớ của con lên 8. Cha còn đọc được 7 không? Bây giờ cho cha ghi và xem kernel có phải chép trang thêm lần nữa không.</p>
   <button>Cha ghi</button><button>Con ghi</button><button>Đặt lại</button><output></output>`;
   let pages;
   function show(note){
